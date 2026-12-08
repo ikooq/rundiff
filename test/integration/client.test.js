@@ -63,6 +63,7 @@ test('actionable HTTP and network errors', async () => {
   }
   await assert.rejects(fetchRun(url, { fetchImpl: async () => { throw new TypeError('network'); } }), /connection/);
   await assert.rejects(fetchRun(url, { fetchImpl: async () => new Response('{') }), /invalid JSON/);
+  await assert.rejects(fetchRun(url, { fetchImpl: async () => json({ message: 'You have exceeded a secondary rate limit.' }, 403, { 'x-ratelimit-remaining': '42' }) }), /rate limit reached/);
 });
 test('wall time uses last completed job and remains unknown for missing timestamps', () => {
   assert.equal(normalizeRun(run, [job(1), job(2)], 'owner/repo').completedAt, '2026-01-01T00:01:00.000Z');

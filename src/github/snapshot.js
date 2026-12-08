@@ -1,3 +1,5 @@
+import { parseTimestamp } from '../core/time.js';
+
 // A narrow JSON boundary: arbitrary imported properties never enter app state.
 const MAX_ITEMS = 20000;
 const object = (value, path) => {
@@ -14,7 +16,7 @@ const integer = (value, path, min = 1) => {
 };
 function time(value, path) {
   if (value == null) return null;
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
+  if (parseTimestamp(value) === null) {
     throw new Error(`${path} must be an ISO timestamp or null.`);
   }
   return value;

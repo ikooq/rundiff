@@ -1,3 +1,5 @@
+import { parseTimestamp } from './time.js';
+
 /**
  * Pure deterministic comparison engine for two normalized GitHub Actions RunSnapshots.
  * @module core/compare
@@ -91,11 +93,9 @@ function computeDurationMs(item) {
   if (typeof item.startedAt !== 'string' || typeof item.completedAt !== 'string') {
     return null;
   }
-  const iso = /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/;
-  if (!iso.test(item.startedAt) || !iso.test(item.completedAt)) return null;
-  const startMs = Date.parse(item.startedAt);
-  const endMs = Date.parse(item.completedAt);
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+  const startMs = parseTimestamp(item.startedAt);
+  const endMs = parseTimestamp(item.completedAt);
+  if (startMs === null || endMs === null) {
     return null;
   }
   const diff = endMs - startMs;
@@ -301,6 +301,10 @@ export function compareRuns(baseline, candidate) {
       warnings.push(msg);
     }
   };
+
+  if (baseline.attempt > 1 || candidate.attempt > 1) {
+    addWarning('Rerun attempts may contain only selected jobs. Added/removed means presence in these attempts, not a change to the workflow definition; elapsed time may cover a partial rerun.');
+  }
 
   if (baseline.repository !== candidate.repository) {
     addWarning(

@@ -35,7 +35,9 @@ export async function fetchRun(value, { fetchImpl = globalThis.fetch, signal } =
     if (!response.ok) {
       if (response.status === 404) throw new Error('Run or attempt not found. This version supports public repositories only.');
       if (response.status === 403 || response.status === 429) {
-        const limited = response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after');
+        let secondaryLimit = false;
+        try { secondaryLimit = /secondary rate limit|abuse detection/i.test((await response.json())?.message ?? ''); } catch { /* Status and headers still provide a useful fallback. */ }
+        const limited = secondaryLimit || response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after');
         throw new Error(limited
           ? 'GitHub API rate limit reached. Try again later or use local JSON snapshots. Anonymous access is usually limited to 60 requests per hour per IP.'
           : 'GitHub denied access. Check that the repository and its Actions runs are public.');

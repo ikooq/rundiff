@@ -25,7 +25,7 @@ Deployment is intentionally not enabled by the foundation workflow. These are pu
 
 RunDiff compares two GitHub Actions runs directly in your browser. See which jobs and steps changed duration or outcome, explore a synthetic demo, import schema-versioned snapshots, and export a script-free HTML report.
 
-Limitations: public github.com runs only for live fetching; anonymous API quotas apply. Step matching uses exact unique names and never guesses duplicate matches or renames. Run elapsed time ends at the latest known non-skipped job finish; it is not billed runner time. Timing differences do not prove a cause. JSON imports must use RunDiff schemaVersion 1.
+Limitations: public github.com runs only for live fetching; anonymous API quotas apply. Step matching uses exact unique names and never guesses duplicate matches or renames. Added/removed indicates presence in the selected attempt, not necessarily a workflow definition change. Reruns can contain only selected jobs. Run elapsed time ends at the latest known non-skipped job finish and can cover a partial rerun; it is not billed runner time. Timing differences do not prove a cause. JSON imports must use RunDiff schemaVersion 1.
 
 ## Launch drafts (do not auto-post)
 

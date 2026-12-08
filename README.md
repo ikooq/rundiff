@@ -2,9 +2,9 @@
 
 Compare two GitHub Actions runs and see which jobs and steps got slower.
 
-**Status: project foundation. The application is not implemented yet.** RunDiff is a working name.
+**v0.1.0 is being integrated.** See [validation](docs/VALIDATION.md) for completed checks and remaining release work. RunDiff is a working name.
 
-## First release
+## What it does
 
 - Paste two public GitHub Actions run URLs to compare completed runs.
 - See job and step durations, status changes, and added or removed items.
@@ -12,15 +12,84 @@ Compare two GitHub Actions runs and see which jobs and steps got slower.
 - Import normalized JSON snapshots and export a standalone HTML report.
 - Process imported files in the browser; no backend or paid API.
 
-Timing differences are observations, not proof of a root cause. Runner variability, missing timestamps, skipped steps, and reruns must remain visible.
+Timing differences are observations, not proof of a root cause. RunDiff does not claim that a slower step proves a cache failure or a code regression.
 
-## Development
+## Run locally
 
-The first version uses browser-native JavaScript ES modules, HTML, and CSS, with Node's built-in test runner. No dependencies or build step are required. The app and development server will be added during implementation.
+Requires **Node.js 22 or later**. No npm install, dependencies, API keys, or build step are needed for local use.
+
+```sh
+git clone https://github.com/ikooq/rundiff.git
+cd rundiff
+npm start
+```
+
+Open **http://127.0.0.1:4173**. Use the built-in example to explore a synthetic comparison without contacting GitHub. For live data paste two public run URLs:
+
+```text
+https://github.com/OWNER/REPO/actions/runs/BASELINE_ID
+https://github.com/OWNER/REPO/actions/runs/CANDIDATE_ID
+```
+
+An explicit attempt URL ending in `/attempts/2` is supported. Without it, RunDiff selects and pins the latest attempt reported when loading begins.
+
+## Local snapshots and reports
+
+Import two RunDiff JSON snapshots to compare them locally. Each file must use `schemaVersion: 1` and be at most 10 MiB. Generic GitHub API responses are not the snapshot format.
+
+Try the committed synthetic [baseline](docs/examples/baseline.json) and [candidate](docs/examples/candidate.json), or create snapshots of public runs:
+
+```sh
+npm run snapshot -- https://github.com/OWNER/REPO/actions/runs/123 baseline.json
+npm run snapshot -- https://github.com/OWNER/REPO/actions/runs/456 candidate.json
+```
+
+The snapshot command refuses to overwrite existing files. The [full schema](docs/CONTRACT.md) describes the normalized format.
+
+Export produces a standalone HTML report with job and step timing, outcomes, and warnings. It contains no scripts, fonts, or external resources, and opens without a server or network connection. Names and run metadata remain in the report: review them before sharing it.
+
+## How comparisons work
+
+- Jobs match by exact full name, including matrix suffixes. GitHub numeric job IDs differ across runs and are not used for matching.
+- Steps match by exact unique name within a matched job, including when their step numbers move.
+- Duplicate names stay ambiguous. Renames appear as removed and added items; RunDiff does not guess.
+- Unknown timing stays unknown. A genuine zero duration remains zero; percentages are unavailable when the baseline is zero.
+- Run elapsed time is measured from `run_started_at` to the latest known non-skipped job completion. It never sums parallel job times or uses mutable `updated_at` as completion time.
+- Added/removed means presence in the selected attempts. A partial rerun can omit jobs whose earlier outputs were reused; it does not establish a workflow definition change. Reruns show a warning.
+
+## Privacy and limits
+
+- Live fetching supports public repositories on **github.com**. Private repositories and GitHub Enterprise hosts are outside v0.1.0.
+- Live requests go from your browser directly to `api.github.com`, without credentials. No backend, analytics, or token storage is used.
+- Anonymous GitHub REST access is usually limited to **60 requests per hour per IP**. Each comparison needs metadata plus every page of jobs for each run (100 jobs per page). Errors explain quota and network failures.
+- Imported files are processed locally. The demo works after the app has loaded, even when the network is disabled. First loading the hosted application still requires access to the host; there is no service-worker installation.
+- Live fetching has a 10,000-job cap per attempt. Snapshots have a 20,000 combined job/step cap per file. Run names, steps and imported text are displayed as text, never executed.
+- Browser-native modules and modern AbortSignal APIs require a current browser.
+
+## Verify and build
+
+```sh
+npm run check
+npm test
+npm run build
+node scripts/serve.js --dist
+```
+
+`npm test` uses Node's built-in runner and mocked network responses; it needs no live GitHub access. `dist/` is a static site with relative asset paths, suitable for a GitHub Pages project site. Stop the development server before serving the build on the same port.
+
+An optional real-data smoke check downloads snapshots and a report into ignored `work/live/`:
+
+```sh
+npm run smoke:live -- BASELINE_RUN_URL CANDIDATE_RUN_URL
+```
+
+## Project notes
 
 - Product scope and shared interface: [docs/CONTRACT.md](docs/CONTRACT.md)
 - Ownership and integration: [docs/PLAN.md](docs/PLAN.md)
 - Agent instructions: [AGENTS.md](AGENTS.md)
+- Validation evidence: [docs/VALIDATION.md](docs/VALIDATION.md)
+- Demo publishing instructions and release drafts: [docs/RELEASE.md](docs/RELEASE.md)
 
 ## Positioning
 
