@@ -4,6 +4,8 @@ Compare two GitHub Actions runs and see which jobs and steps got slower.
 
 Browser-native JavaScript. No backend, API keys, or installation to try the demo. RunDiff is a working name.
 
+**[Try the live demo](https://ikooq.github.io/rundiff/)** — use **Try example** for an immediate comparison without API requests.
+
 ![RunDiff showing paired job and step timings](docs/images/comparison.png)
 
 ## What it does

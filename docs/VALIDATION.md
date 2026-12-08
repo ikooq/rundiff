@@ -32,7 +32,14 @@ Chromium via Playwright CLI 0.1.25, desktop 1360×1100 and mobile 390×844:
 
 [GitHub Actions run 48034918277](https://github.com/ikooq/rundiff/actions/runs/48034918277) passed on Ubuntu for implementation commit `910da9e2b71e34508e2705f8a50253f982102585`. Syntax checks, all 33 tests, and the static build completed successfully using the pinned official actions and Node 22.
 
-The local working tree has no application dependencies. A public demo deployment is not enabled; publishing instructions and launch drafts are in RELEASE.md.
+The local working tree has no application dependencies. Publishing workflow details and launch drafts are in RELEASE.md.
+
+## Public GitHub Pages smoke
+
+- The deployment workflow [run 48036646696](https://github.com/ikooq/rundiff/actions/runs/48036646696) completed both build and deploy successfully.
+- Chromium opened https://ikooq.github.io/rundiff/ from the public host. The app mounted under `/rundiff/`, confirming JS/CSS paths.
+- The deployed site passed browser checks for synthetic demo (four jobs), HTML download, import of both JSON examples, and two public `actions/runner` rerun attempts (eight jobs and partial-rerun warning).
+- At 390 px the deployed site had no page-level horizontal overflow. Static `dist/` includes `src/main.js`, `styles/app.css`, and `docs/examples/baseline.json`.
 
 ## Live GitHub pair
 
