@@ -70,4 +70,4 @@ This is one live smoke check, not evidence that every public workflow format has
 
 ## v0.1.1 follow-up
 
-The release QA branch fixed stale comparison results after invalid form submission; see [QA.md](QA.md) for the local browser checks and test evidence. The deployed Pages URL, CI, and full suite are rechecked after this patch is published.
+The release QA branch fixed stale comparison results after invalid form submission; see [QA.md](QA.md) for the local browser checks and test evidence. On the integrated 0.1.1 commit `472a861c2094b50a225bc1c5dad0709c3cd51fe4`, [Checks](https://github.com/ikooq/rundiff/actions/runs/48037902787) and [Publish demo](https://github.com/ikooq/rundiff/actions/runs/48037902817) succeeded. Local verification passed `npm run check` (22 files), `npm test` (33/33), and `npm run build`. Chromium then rechecked the public Pages URL for demo, report download, both JSON imports, live `actions/runner` rerun pair, partial-rerun warning, and 390 px layout. After an invalid form submission, the old result disappeared, export was disabled, and the validation message appeared.
