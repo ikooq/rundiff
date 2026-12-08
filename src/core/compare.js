@@ -1,0 +1,387 @@
+/**
+ * Pure deterministic comparison engine for two normalized GitHub Actions RunSnapshots.
+ * @module core/compare
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Validate a RunSnapshot structure and schemaVersion.
+ * Throws a descriptive Error if malformed.
+ * @param {unknown} snapshot
+ * @param {string} label
+ */
+function validateSnapshot(snapshot, label) {
+  if (!isPlainObject(snapshot)) {
+    throw new Error(`Invalid ${label} snapshot: expected a non-null object.`);
+  }
+  if (snapshot.schemaVersion !== 1) {
+    throw new Error(
+      `Invalid ${label} snapshot: expected schemaVersion 1, got ${String(snapshot.schemaVersion)}.`
+    );
+  }
+  if (!Array.isArray(snapshot.jobs)) {
+    throw new Error(`Invalid ${label} snapshot: expected "jobs" to be an array.`);
+  }
+
+  for (let i = 0; i < snapshot.jobs.length; i += 1) {
+    const job = snapshot.jobs[i];
+    if (!isPlainObject(job)) {
+      throw new Error(`Invalid ${label} snapshot: jobs[${i}] must be a non-null object.`);
+    }
+    if (typeof job.name !== 'string') {
+      throw new Error(`Invalid ${label} snapshot: jobs[${i}].name must be a string.`);
+    }
+    if (!Array.isArray(job.steps)) {
+      throw new Error(`Invalid ${label} snapshot: jobs[${i}].steps must be an array.`);
+    }
+    for (let j = 0; j < job.steps.length; j += 1) {
+      const step = job.steps[j];
+      if (!isPlainObject(step)) {
+        throw new Error(
+          `Invalid ${label} snapshot: jobs[${i}].steps[${j}] must be a non-null object.`
+        );
+      }
+      if (typeof step.name !== 'string') {
+        throw new Error(
+          `Invalid ${label} snapshot: jobs[${i}].steps[${j}].name must be a string.`
+        );
+      }
+    }
+  }
+}
+
+/**
+ * Compute duration in milliseconds for a run, job, or step.
+ * Requires status === "completed", conclusion !== "skipped",
+ * valid ISO-8601 timestamps, and end >= start.
+ * A valid zero duration stays 0. Otherwise returns null.
+ * @param {Record<string, unknown>} item
+ * @returns {number | null}
+ */
+function computeDurationMs(item) {
+  if (item.status !== 'completed') {
+    return null;
+  }
+  if (item.conclusion === 'skipped') {
+    return null;
+  }
+  if (typeof item.startedAt !== 'string' || typeof item.completedAt !== 'string') {
+    return null;
+  }
+  const startMs = Date.parse(item.startedAt);
+  const endMs = Date.parse(item.completedAt);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+    return null;
+  }
+  const diff = endMs - startMs;
+  if (diff < 0 || !Number.isFinite(diff)) {
+    return null;
+  }
+  return diff;
+}
+
+/**
+ * Compute deltaMs and deltaPercent from two durations.
+ * @param {number | null} baselineDurationMs
+ * @param {number | null} candidateDurationMs
+ * @returns {{ deltaMs: number | null, deltaPercent: number | null }}
+ */
+function computeDelta(baselineDurationMs, candidateDurationMs) {
+  if (baselineDurationMs === null || candidateDurationMs === null) {
+    return { deltaMs: null, deltaPercent: null };
+  }
+  const deltaMs = candidateDurationMs - baselineDurationMs;
+  const deltaPercent =
+    baselineDurationMs === 0 ? null : (deltaMs / baselineDurationMs) * 100;
+  return { deltaMs, deltaPercent };
+}
+
+/**
+ * Count occurrences of item.name in an array.
+ * @param {Array<{ name: string }>} items
+ * @returns {Map<string, number>}
+ */
+function countByName(items) {
+  const counts = new Map();
+  for (const item of items) {
+    counts.set(item.name, (counts.get(item.name) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * Compare two lists of named items (jobs or steps) deterministically:
+ * baseline input order, then candidate-only input order.
+ * @template {{ name: string }} T
+ * @param {T[]} baselineItems
+ * @param {T[]} candidateItems
+ * @param {string} keyPrefix
+ * @param {(name: string) => void} onAmbiguous
+ * @returns {Array<{
+ *   key: string,
+ *   name: string,
+ *   change: 'matched' | 'added' | 'removed' | 'ambiguous',
+ *   baseline: T | null,
+ *   candidate: T | null,
+ *   baselineDurationMs: number | null,
+ *   candidateDurationMs: number | null,
+ *   deltaMs: number | null,
+ *   deltaPercent: number | null,
+ *   statusChanged: boolean
+ * }>}
+ */
+function alignItems(baselineItems, candidateItems, keyPrefix, onAmbiguous) {
+  const bCounts = countByName(baselineItems);
+  const cCounts = countByName(candidateItems);
+
+  /** @type {Map<string, T>} */
+  const uniqueCandidateByName = new Map();
+  for (const item of candidateItems) {
+    if ((bCounts.get(item.name) ?? 0) === 1 && (cCounts.get(item.name) ?? 0) === 1) {
+      uniqueCandidateByName.set(item.name, item);
+    }
+  }
+
+  /** @type {Map<string, number>} */
+  const keyOccurrences = new Map();
+  const nextKey = (name) => {
+    const count = (keyOccurrences.get(name) ?? 0) + 1;
+    keyOccurrences.set(name, count);
+    return `${keyPrefix}:${name}:${count}`;
+  };
+
+  const rows = [];
+  const reportedAmbiguous = new Set();
+  const markAmbiguous = (name) => {
+    if (!reportedAmbiguous.has(name)) {
+      reportedAmbiguous.add(name);
+      onAmbiguous(name);
+    }
+  };
+
+  for (const bItem of baselineItems) {
+    const name = bItem.name;
+    const bCount = bCounts.get(name) ?? 0;
+    const cCount = cCounts.get(name) ?? 0;
+
+    if (bCount > 1 || cCount > 1) {
+      markAmbiguous(name);
+      rows.push({
+        key: nextKey(name),
+        name,
+        change: 'ambiguous',
+        baseline: bItem,
+        candidate: null,
+        baselineDurationMs: computeDurationMs(bItem),
+        candidateDurationMs: null,
+        deltaMs: null,
+        deltaPercent: null,
+        statusChanged: false
+      });
+    } else if (cCount === 1) {
+      const cItem = uniqueCandidateByName.get(name);
+      const baselineDurationMs = computeDurationMs(bItem);
+      const candidateDurationMs = computeDurationMs(cItem);
+      const { deltaMs, deltaPercent } = computeDelta(
+        baselineDurationMs,
+        candidateDurationMs
+      );
+      const statusChanged =
+        bItem.status !== cItem.status ||
+        (bItem.conclusion ?? null) !== (cItem.conclusion ?? null);
+
+      rows.push({
+        key: nextKey(name),
+        name,
+        change: 'matched',
+        baseline: bItem,
+        candidate: cItem,
+        baselineDurationMs,
+        candidateDurationMs,
+        deltaMs,
+        deltaPercent,
+        statusChanged
+      });
+    } else {
+      rows.push({
+        key: nextKey(name),
+        name,
+        change: 'removed',
+        baseline: bItem,
+        candidate: null,
+        baselineDurationMs: computeDurationMs(bItem),
+        candidateDurationMs: null,
+        deltaMs: null,
+        deltaPercent: null,
+        statusChanged: false
+      });
+    }
+  }
+
+  for (const cItem of candidateItems) {
+    const name = cItem.name;
+    const bCount = bCounts.get(name) ?? 0;
+    const cCount = cCounts.get(name) ?? 0;
+
+    if (bCount > 1 || cCount > 1) {
+      markAmbiguous(name);
+      rows.push({
+        key: nextKey(name),
+        name,
+        change: 'ambiguous',
+        baseline: null,
+        candidate: cItem,
+        baselineDurationMs: null,
+        candidateDurationMs: computeDurationMs(cItem),
+        deltaMs: null,
+        deltaPercent: null,
+        statusChanged: false
+      });
+    } else if (bCount === 0) {
+      rows.push({
+        key: nextKey(name),
+        name,
+        change: 'added',
+        baseline: null,
+        candidate: cItem,
+        baselineDurationMs: null,
+        candidateDurationMs: computeDurationMs(cItem),
+        deltaMs: null,
+        deltaPercent: null,
+        statusChanged: false
+      });
+    }
+  }
+
+  return rows;
+}
+
+/**
+ * Compare two normalized GitHub Actions RunSnapshots.
+ *
+ * @param {Record<string, unknown>} baseline
+ * @param {Record<string, unknown>} candidate
+ * @returns {Record<string, unknown>}
+ */
+export function compareRuns(baseline, candidate) {
+  validateSnapshot(baseline, 'baseline');
+  validateSnapshot(candidate, 'candidate');
+
+  /** @type {string[]} */
+  const warnings = [];
+  const warningSet = new Set();
+  const addWarning = (msg) => {
+    if (!warningSet.has(msg)) {
+      warningSet.add(msg);
+      warnings.push(msg);
+    }
+  };
+
+  if (baseline.repository !== candidate.repository) {
+    addWarning(
+      `Repositories differ: baseline "${String(baseline.repository ?? '')}" vs candidate "${String(candidate.repository ?? '')}".`
+    );
+  }
+  if (baseline.workflowName !== candidate.workflowName) {
+    addWarning(
+      `Workflow names differ: baseline "${String(baseline.workflowName ?? '')}" vs candidate "${String(candidate.workflowName ?? '')}".`
+    );
+  }
+  if (baseline.status !== 'completed') {
+    addWarning(`Baseline run status is "${String(baseline.status ?? 'unknown')}" (not completed).`);
+  }
+  if (candidate.status !== 'completed') {
+    addWarning(`Candidate run status is "${String(candidate.status ?? 'unknown')}" (not completed).`);
+  }
+
+  const summaryBaselineDurationMs = computeDurationMs(baseline);
+  const summaryCandidateDurationMs = computeDurationMs(candidate);
+  const summaryDelta = computeDelta(summaryBaselineDurationMs, summaryCandidateDurationMs);
+
+  if (summaryBaselineDurationMs === null) {
+    addWarning('Baseline run duration is unknown.');
+  }
+  if (summaryCandidateDurationMs === null) {
+    addWarning('Candidate run duration is unknown.');
+  }
+
+  const jobRows = alignItems(baseline.jobs, candidate.jobs, 'job', (jobName) => {
+    addWarning(`Ambiguous job name "${jobName}": duplicate names cannot be matched.`);
+  });
+
+  const jobs = jobRows.map((jobRow) => {
+    if (
+      (jobRow.baseline !== null && jobRow.baselineDurationMs === null) ||
+      (jobRow.candidate !== null && jobRow.candidateDurationMs === null)
+    ) {
+      addWarning(`Job "${jobRow.name}" has an unknown duration.`);
+    }
+
+    let steps = [];
+    if (jobRow.change === 'matched') {
+      steps = alignItems(
+        jobRow.baseline.steps,
+        jobRow.candidate.steps,
+        `step:${jobRow.key}`,
+        (stepName) => {
+          addWarning(
+            `Ambiguous step name "${stepName}" in job "${jobRow.name}": duplicate names cannot be matched.`
+          );
+        }
+      );
+    } else if (jobRow.change === 'removed') {
+      steps = alignItems(jobRow.baseline.steps, [], `step:${jobRow.key}`, () => {});
+    } else if (jobRow.change === 'added') {
+      steps = alignItems([], jobRow.candidate.steps, `step:${jobRow.key}`, () => {});
+    } else if (jobRow.change === 'ambiguous') {
+      const bSteps = jobRow.baseline ? jobRow.baseline.steps : [];
+      const cSteps = jobRow.candidate ? jobRow.candidate.steps : [];
+      steps = (jobRow.baseline ? bSteps : cSteps).map((step, idx) => ({
+        key: `step:${jobRow.key}:${step.name}:${idx + 1}`,
+        name: step.name,
+        change: 'ambiguous',
+        baseline: jobRow.baseline ? step : null,
+        candidate: jobRow.candidate ? step : null,
+        baselineDurationMs: jobRow.baseline ? computeDurationMs(step) : null,
+        candidateDurationMs: jobRow.candidate ? computeDurationMs(step) : null,
+        deltaMs: null,
+        deltaPercent: null,
+        statusChanged: false
+      }));
+    }
+
+    for (const stepRow of steps) {
+      if (
+        (stepRow.baseline !== null && stepRow.baselineDurationMs === null) ||
+        (stepRow.candidate !== null && stepRow.candidateDurationMs === null)
+      ) {
+        addWarning(`Step "${stepRow.name}" in job "${jobRow.name}" has an unknown duration.`);
+      }
+    }
+
+    return {
+      ...jobRow,
+      steps
+    };
+  });
+
+  return {
+    baseline,
+    candidate,
+    warnings,
+    summary: {
+      baselineDurationMs: summaryBaselineDurationMs,
+      candidateDurationMs: summaryCandidateDurationMs,
+      deltaMs: summaryDelta.deltaMs,
+      deltaPercent: summaryDelta.deltaPercent
+    },
+    jobs
+  };
+}
