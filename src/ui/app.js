@@ -6,6 +6,7 @@
 import { describeDelta, formatDuration, laneScale, summarizeChange } from "./format.js";
 import { absentSide, describeChange, describeStatus, safeHttpUrl, statusText } from "./status.js";
 import { defaultDirection, directionText, sortRows } from "./sort.js";
+import { buildShareUrl, parseShareParams } from "./share.js";
 
 let nextMountId = 1;
 
@@ -261,6 +262,12 @@ export function mountApp(root, callbacks = {}) {
     disabled: true,
     attrs: { "aria-describedby": `${uid}-export-hint` },
   });
+  const shareButton = h("button", {
+    className: "secondary",
+    type: "button",
+    text: "Copy share link",
+    disabled: true,
+  });
   const formStatus = h("p", { id: `${uid}-form-status`, className: "form-status", attrs: { role: "alert" } });
   const exportHint = h("p", {
     id: `${uid}-export-hint`,
@@ -280,7 +287,7 @@ export function mountApp(root, callbacks = {}) {
           candidateUrl,
         ]),
       ]),
-      h("div", { className: "actions" }, [compareButton, demoButton, exportButton]),
+      h("div", { className: "actions" }, [compareButton, demoButton, shareButton, exportButton]),
       exportHint,
       h("details", { className: "import-panel" }, [
         h("summary", { text: "Compare local JSON files" }),
@@ -339,6 +346,10 @@ export function mountApp(root, callbacks = {}) {
     candidateUrl.disabled = busy;
     baselineFile.disabled = busy;
     candidateFile.disabled = busy;
+    const canShare =
+      typeof window !== "undefined" &&
+      buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value) !== null;
+    shareButton.disabled = busy || !canShare;
     exportButton.disabled = busy || !state.comparison;
     exportHint.textContent = state.comparison
       ? "Export uses the comparison currently on screen."
@@ -660,6 +671,37 @@ export function mountApp(root, callbacks = {}) {
     if (state.destroyed || state.loading || !state.comparison) return;
     onExport?.();
   });
+
+  listen(shareButton, "click", async () => {
+    if (state.destroyed || state.loading || typeof window === "undefined") return;
+    const shareUrl = buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value);
+    if (!shareUrl) {
+      setFormStatus("Enter two valid public GitHub Actions run URLs to share.");
+      return;
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(shareUrl);
+        setFormStatus("Share link copied to clipboard.");
+      } else {
+        setFormStatus(`Share link ready: ${shareUrl}`);
+      }
+    } catch {
+      setFormStatus(`Could not access clipboard. Share link: ${shareUrl}`);
+    }
+  });
+
+  listen(baselineUrl, "input", syncActions);
+  listen(candidateUrl, "input", syncActions);
+
+  if (typeof window !== "undefined" && window.location?.search) {
+    const shared = parseShareParams(window.location.search);
+    if (shared.baselineUrl) baselineUrl.value = shared.baselineUrl;
+    if (shared.candidateUrl) candidateUrl.value = shared.candidateUrl;
+    if (shared.hadInvalid) {
+      setFormStatus("Ignored invalid or unsupported share link parameters.");
+    }
+  }
 
   listen(baselineFile, "change", refreshFileNames);
   listen(candidateFile, "change", refreshFileNames);
