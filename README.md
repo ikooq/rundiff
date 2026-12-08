@@ -94,6 +94,7 @@ npm run smoke:live -- BASELINE_RUN_URL CANDIDATE_RUN_URL
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Validation evidence: [docs/VALIDATION.md](docs/VALIDATION.md)
 - Demo publishing instructions and release drafts: [docs/RELEASE.md](docs/RELEASE.md)
+- Bug reports and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Positioning
 
