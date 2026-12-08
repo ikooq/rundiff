@@ -1,4 +1,6 @@
-# RunDiff v0.1.0 release preparation
+# RunDiff v0.1.1 release and launch materials
+
+v0.1.0 remains at `c117b6846b0f8a6065faa3b522daa1b65d52fa22`. The 0.1.1 patch release adds the Pages deployment, published demo links, and the QA fix that clears an old comparison after invalid form submission. The second agent's test record is in [QA.md](QA.md).
 
 ## Release gate
 

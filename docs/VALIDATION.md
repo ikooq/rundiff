@@ -67,3 +67,7 @@ Observed on 2026-12-08:
 - The local antivirus injected a Kaspersky script into HTTP responses; the report CSP blocked it. Associated third-party console messages are environment noise, not application-origin exceptions. Do not weaken CSP to permit the injection.
 
 This is one live smoke check, not evidence that every public workflow format has been exercised. Anonymous limits and later upstream changes can affect replay.
+
+## v0.1.1 follow-up
+
+The release QA branch fixed stale comparison results after invalid form submission; see [QA.md](QA.md) for the local browser checks and test evidence. The deployed Pages URL, CI, and full suite are rechecked after this patch is published.

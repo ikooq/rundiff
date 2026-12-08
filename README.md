@@ -63,7 +63,7 @@ Export produces a standalone HTML report with job and step timing, outcomes, and
 
 ## Privacy and limits
 
-- Live fetching supports public repositories on **github.com**. Private repositories and GitHub Enterprise hosts are outside v0.1.0.
+- Live fetching supports public repositories on **github.com**. Private repositories and GitHub Enterprise hosts are outside the current release.
 - Live requests go from your browser directly to `api.github.com`, without credentials. No backend, analytics, or token storage is used.
 - Anonymous GitHub REST access is usually limited to **60 requests per hour per IP**. Each comparison needs metadata plus every page of jobs for each run (100 jobs per page). Errors explain quota and network failures.
 - Imported files are processed locally. The demo works after the app has loaded, even when the network is disabled. First loading the hosted application still requires access to the host; there is no service-worker installation.
