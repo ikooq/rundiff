@@ -13,5 +13,6 @@ let html = await readFile(path.join(root, 'index.html'), 'utf8');
 html = html.replace(/((?:src|href)=["'])\/(src|styles|assets)\//g, '$1./$2/');
 await writeFile(path.join(dist, 'index.html'), html);
 for (const directory of ['src', 'styles']) await cp(path.join(root, directory), path.join(dist, directory), { recursive: true });
+await cp(path.join(root, 'docs/examples'), path.join(dist, 'docs/examples'), { recursive: true });
 await writeFile(path.join(dist, '.nojekyll'), '');
 console.log('Static site built in dist/ (no dependencies, no bundler).');

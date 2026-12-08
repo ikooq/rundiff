@@ -11,6 +11,19 @@ function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function validateFields(item, label, strings, integers) {
+  for (const field of strings) {
+    if (typeof item[field] !== 'string') throw new Error(`Invalid ${label}: ${field} must be a string.`);
+  }
+  for (const field of integers) {
+    if (!Number.isSafeInteger(item[field]) || item[field] < 1) throw new Error(`Invalid ${label}: ${field} must be a positive safe integer.`);
+  }
+  if (item.conclusion != null && typeof item.conclusion !== 'string') throw new Error(`Invalid ${label}: conclusion must be a string or null.`);
+  for (const field of ['startedAt', 'completedAt']) {
+    if (item[field] != null && typeof item[field] !== 'string') throw new Error(`Invalid ${label}: ${field} must be a string or null.`);
+  }
+}
+
 /**
  * Validate a RunSnapshot structure and schemaVersion.
  * Throws a descriptive Error if malformed.
@@ -29,6 +42,7 @@ function validateSnapshot(snapshot, label) {
   if (!Array.isArray(snapshot.jobs)) {
     throw new Error(`Invalid ${label} snapshot: expected "jobs" to be an array.`);
   }
+  validateFields(snapshot, `${label} snapshot`, ['repository', 'workflowName', 'url', 'status'], ['runId', 'attempt']);
 
   for (let i = 0; i < snapshot.jobs.length; i += 1) {
     const job = snapshot.jobs[i];
@@ -41,6 +55,7 @@ function validateSnapshot(snapshot, label) {
     if (!Array.isArray(job.steps)) {
       throw new Error(`Invalid ${label} snapshot: jobs[${i}].steps must be an array.`);
     }
+    validateFields(job, `${label} jobs[${i}]`, ['status'], ['id']);
     for (let j = 0; j < job.steps.length; j += 1) {
       const step = job.steps[j];
       if (!isPlainObject(step)) {
@@ -53,6 +68,7 @@ function validateSnapshot(snapshot, label) {
           `Invalid ${label} snapshot: jobs[${i}].steps[${j}].name must be a string.`
         );
       }
+      validateFields(step, `${label} jobs[${i}].steps[${j}]`, ['status'], ['number']);
     }
   }
 }
@@ -75,6 +91,8 @@ function computeDurationMs(item) {
   if (typeof item.startedAt !== 'string' || typeof item.completedAt !== 'string') {
     return null;
   }
+  const iso = /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/;
+  if (!iso.test(item.startedAt) || !iso.test(item.completedAt)) return null;
   const startMs = Date.parse(item.startedAt);
   const endMs = Date.parse(item.completedAt);
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
@@ -337,9 +355,11 @@ export function compareRuns(baseline, candidate) {
         }
       );
     } else if (jobRow.change === 'removed') {
-      steps = alignItems(jobRow.baseline.steps, [], `step:${jobRow.key}`, () => {});
+      steps = alignItems(jobRow.baseline.steps, [], `step:${jobRow.key}`, () => {})
+        .map(step => ({ ...step, change: 'removed' }));
     } else if (jobRow.change === 'added') {
-      steps = alignItems([], jobRow.candidate.steps, `step:${jobRow.key}`, () => {});
+      steps = alignItems([], jobRow.candidate.steps, `step:${jobRow.key}`, () => {})
+        .map(step => ({ ...step, change: 'added' }));
     } else if (jobRow.change === 'ambiguous') {
       const bSteps = jobRow.baseline ? jobRow.baseline.steps : [];
       const cSteps = jobRow.candidate ? jobRow.candidate.steps : [];

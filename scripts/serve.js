@@ -9,6 +9,8 @@ const isInside = (root, target) => {
   const relative = path.relative(root, target);
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 };
+const isPublic = filename => (filename === 'index.html' || filename === 'favicon.svg' || /^(?:src|styles|assets|docs\/images|docs\/examples)\//.test(filename)) &&
+  !filename.includes('\\') && !filename.split('/').some(segment => segment === '..' || segment.startsWith('.'));
 
 export function createServer({ root = repositoryRoot } = {}) {
   return http.createServer(async (request, response) => {
@@ -23,14 +25,13 @@ export function createServer({ root = repositoryRoot } = {}) {
     try {
       filename = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/^\/+/, '') || 'index.html';
     } catch { response.writeHead(400); response.end('Invalid URL'); return; }
-    const allowed = filename === 'index.html' || filename === 'favicon.svg' || /^(?:src|styles|assets|docs\/images|docs\/examples)\//.test(filename);
-    if (!allowed || filename.includes('\\') || filename.split('/').some(segment => segment === '..' || segment.startsWith('.'))) {
+    if (!isPublic(filename)) {
       response.writeHead(404); response.end('Not found'); return;
     }
     try {
       const resolvedRoot = await realpath(root);
       const target = await realpath(path.resolve(root, filename));
-      if (!isInside(resolvedRoot, target) || !(await stat(target)).isFile()) throw new Error('Not a public file');
+      if (!isInside(resolvedRoot, target) || !isPublic(path.relative(resolvedRoot, target).split(path.sep).join('/')) || !(await stat(target)).isFile()) throw new Error('Not a public file');
       const body = await readFile(target);
       response.writeHead(200, { 'Content-Type': types[path.extname(target)] ?? 'application/octet-stream', 'Content-Length': body.length });
       response.end(request.method === 'HEAD' ? undefined : body);
