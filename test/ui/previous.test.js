@@ -123,6 +123,11 @@ test('previous-successful-run mode toggles, validates single URL, clears stale r
     assert.equal(exportBtn.disabled, true);
     assert.equal(calls.length, 0);
 
+    candidateInput.value = 'https://example.com/not-a-run';
+    form.dispatchEvent({ type: 'submit', submitter: submitBtn, preventDefault() {} });
+    assert.match(formStatus.textContent, /public GitHub Actions run URL/);
+    assert.equal(calls.length, 0);
+
     // Submit valid candidate URL
     const candidateUrl = 'https://github.com/actions/runner/actions/runs/47853886128/attempts/2';
     candidateInput.value = candidateUrl;
@@ -135,6 +140,17 @@ test('previous-successful-run mode toggles, validates single URL, clears stale r
     assert.equal(baselineInput.value, baselineUrl);
     assert.equal(candidateInput.value, candidateUrl);
     assert.equal(pairBtn.getAttribute('aria-pressed'), 'true');
+
+    ui.setResult({
+      baseline: { repository: 'o/r', workflowName: 'CI', runId: 1, attempt: 1, status: 'completed', conclusion: 'success', url: 'https://github.com/o/r/actions/runs/1', jobs: [] },
+      candidate: { repository: 'o/r', workflowName: 'CI', runId: 2, attempt: 1, status: 'completed', conclusion: 'success', url: 'https://github.com/o/r/actions/runs/2', jobs: [] },
+      warnings: [],
+      summary: { baselineDurationMs: 1000, candidateDurationMs: 1000, deltaMs: 0, deltaPercent: 0 },
+      jobs: [],
+    });
+    assert.equal(exportBtn.disabled, false);
+    prevBtn.click();
+    assert.equal(exportBtn.disabled, true);
 
     ui.destroy();
   } finally {

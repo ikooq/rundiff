@@ -6,7 +6,7 @@
 import { describeDelta, formatDuration, laneScale, summarizeChange } from "./format.js";
 import { absentSide, describeChange, describeStatus, safeHttpUrl, statusText } from "./status.js";
 import { defaultDirection, directionText, sortRows } from "./sort.js";
-import { buildShareUrl, parseShareParams } from "./share.js";
+import { buildShareUrl, normalizePublicRunUrl, parseShareParams } from "./share.js";
 
 let nextMountId = 1;
 
@@ -131,18 +131,18 @@ function validateUrls(baselineValue, candidateValue) {
 }
 
 function validateCandidateUrl(candidateValue) {
-  const candidate = parseRunUrl(candidateValue);
-  if (!candidate.ok && candidate.reason === "empty") {
+  if (!candidateValue.trim()) {
     return { ok: false, message: "Enter a candidate URL.", invalid: ["candidate"] };
   }
-  if (!candidate.ok) {
+  const candidateUrl = normalizePublicRunUrl(candidateValue);
+  if (!candidateUrl) {
     return {
       ok: false,
-      message: "Enter a candidate URL that starts with http:// or https://.",
+      message: "Enter a valid public GitHub Actions run URL on github.com.",
       invalid: ["candidate"],
     };
   }
-  return { ok: true, candidateUrl: candidate.raw, invalid: [] };
+  return { ok: true, candidateUrl, invalid: [] };
 }
 
 function selectedFile(input) {
@@ -397,7 +397,7 @@ export function mountApp(root, callbacks = {}) {
     const canShare =
       typeof window !== "undefined" &&
       buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value) !== null;
-    shareButton.disabled = busy || !canShare;
+    shareButton.disabled = busy || isPrevious || !canShare;
     exportButton.disabled = busy || !state.comparison;
     exportHint.textContent = state.comparison
       ? "Export uses the comparison currently on screen."
@@ -705,14 +705,20 @@ export function mountApp(root, callbacks = {}) {
   listen(pairModeButton, "click", () => {
     if (state.destroyed || state.loading || state.mode === "pair") return;
     state.mode = "pair";
+    state.comparison = null;
+    state.expanded.clear();
     setFormStatus("");
+    renderResults();
     syncActions();
   });
 
   listen(previousModeButton, "click", () => {
     if (state.destroyed || state.loading || state.mode === "previous") return;
     state.mode = "previous";
+    state.comparison = null;
+    state.expanded.clear();
     setFormStatus("");
+    renderResults();
     syncActions();
   });
 

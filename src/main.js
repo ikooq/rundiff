@@ -1,6 +1,7 @@
 import { compareRuns } from './core/compare.js';
 import { mountApp } from './ui/app.js';
 import { fetchRun } from './github/client.js';
+import { findPreviousSuccessfulRun } from './github/previous.js';
 import { importSnapshot } from './github/snapshot.js';
 import { createDemo } from './samples/demo.js';
 import { renderReport, downloadFile } from './io/report.js';
@@ -20,8 +21,9 @@ async function compare(load) {
   result = null;
   ui.setResult(null);
   try {
-    const [baseline, candidate] = await load(controller.signal);
+    const [baseline, candidate, resolvedUrls] = await load(controller.signal);
     if (currentRequest !== requestNumber) return;
+    if (resolvedUrls) ui.setResolvedUrls(resolvedUrls);
     result = compareRuns(baseline, candidate);
     ui.setResult(result);
   } catch (error) {
@@ -38,6 +40,14 @@ const ui = mountApp(document.querySelector('#app'), {
   onCompare: ({ baselineUrl, candidateUrl }) => compare(signal => Promise.all([
     fetchRun(baselineUrl, { signal }), fetchRun(candidateUrl, { signal })
   ])),
+  onComparePrevious: ({ candidateUrl }) => compare(async signal => {
+    const resolvedUrls = await findPreviousSuccessfulRun(candidateUrl, { signal });
+    const snapshots = await Promise.all([
+      fetchRun(resolvedUrls.baselineUrl, { signal }),
+      fetchRun(resolvedUrls.candidateUrl, { signal })
+    ]);
+    return [...snapshots, resolvedUrls];
+  }),
   onDemo: () => compare(() => {
     const { baseline, candidate } = createDemo();
     return [baseline, candidate];

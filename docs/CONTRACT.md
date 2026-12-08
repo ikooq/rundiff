@@ -101,6 +101,10 @@ Callbacks:
 
 The integration agent handles asynchronous actions, errors, data retrieval, JSON parsing, export, and calls setters. UI owns the forms, labels, loading state, warnings, summary, sortable comparison rows, job/step expansion, empty/error states, accessible theme, and responsive layout. Keep source row order unless the user explicitly chooses a UI sort. Render null durations as unknown. A standalone export renderer may be added by integration later; do not implement export inside the UI lane.
 
+## v0.3 optional UI extension
+
+The original comparison and RunSnapshot contracts above remain unchanged. The UI additionally accepts `onComparePrevious({ candidateUrl })` for a single public run URL. After discovery and loading, integration calls `setResolvedUrls({ baselineUrl, candidateUrl })` before `setResult(comparison)`. This fills the existing pair form so the resolved URLs are visible and shareable. Discovery is limited to the same workflow and branch and at most 300 successful run listings; it never substitutes another branch or silently claims an unsearched result is the nearest run.
+
 ## HTML shell
 
 index.html links styles/app.css, contains `<main id="app"></main>`, and loads `/src/main.js` as a module. src/main.js is owned by integration and may not exist while the UI branch is in development. Do not commit a replacement main.js. Expose UI smoke-test fixtures only inside owned test paths.

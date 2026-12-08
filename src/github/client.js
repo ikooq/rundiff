@@ -1,5 +1,32 @@
 import { normalizeRun } from './snapshot.js';
 
+export async function getGithubJson(path, { fetchImpl = globalThis.fetch, signal } = {}) {
+  let response;
+  try {
+    response = await fetchImpl(`https://api.github.com${path}`, {
+      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
+      credentials: 'omit', referrerPolicy: 'no-referrer',
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000)
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error('Could not reach GitHub. Check your connection, then retry or use the built-in demo.');
+  }
+  if (!response.ok) {
+    if (response.status === 404) throw new Error('Run or attempt not found. This version supports public repositories only.');
+    if (response.status === 403 || response.status === 429) {
+      let secondaryLimit = false;
+      try { secondaryLimit = /secondary rate limit|abuse detection/i.test((await response.json())?.message ?? ''); } catch { /* Status and headers still provide a useful fallback. */ }
+      const limited = secondaryLimit || response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after');
+      throw new Error(limited
+        ? 'GitHub API rate limit reached. Try again later or use local JSON snapshots. Anonymous access is usually limited to 60 requests per hour per IP.'
+        : 'GitHub denied access. Check that the repository and its Actions runs are public.');
+    }
+    throw new Error(`GitHub returned HTTP ${response.status}. Try again later.`);
+  }
+  try { return await response.json(); } catch { throw new Error('GitHub returned an invalid JSON response.'); }
+}
+
 export function parseRunUrl(value) {
   let url;
   try { url = new URL(value.trim()); } catch { throw new Error('Enter a full GitHub Actions run URL.'); }
@@ -20,32 +47,7 @@ export function parseRunUrl(value) {
 
 export async function fetchRun(value, { fetchImpl = globalThis.fetch, signal } = {}) {
   const { repository, runId, attempt } = parseRunUrl(value);
-  async function get(path) {
-    let response;
-    try {
-      response = await fetchImpl(`https://api.github.com${path}`, {
-        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
-        credentials: 'omit', referrerPolicy: 'no-referrer',
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000)
-      });
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      throw new Error('Could not reach GitHub. Check your connection, then retry or use the built-in demo.');
-    }
-    if (!response.ok) {
-      if (response.status === 404) throw new Error('Run or attempt not found. This version supports public repositories only.');
-      if (response.status === 403 || response.status === 429) {
-        let secondaryLimit = false;
-        try { secondaryLimit = /secondary rate limit|abuse detection/i.test((await response.json())?.message ?? ''); } catch { /* Status and headers still provide a useful fallback. */ }
-        const limited = secondaryLimit || response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after');
-        throw new Error(limited
-          ? 'GitHub API rate limit reached. Try again later or use local JSON snapshots. Anonymous access is usually limited to 60 requests per hour per IP.'
-          : 'GitHub denied access. Check that the repository and its Actions runs are public.');
-      }
-      throw new Error(`GitHub returned HTTP ${response.status}. Try again later.`);
-    }
-    try { return await response.json(); } catch { throw new Error('GitHub returned an invalid JSON response.'); }
-  }
+  const get = path => getGithubJson(path, { fetchImpl, signal });
   const base = `/repos/${repository}/actions/runs/${runId}`;
   const run = await get(attempt === null ? base : `${base}/attempts/${attempt}`);
   const selectedAttempt = attempt ?? run.run_attempt;

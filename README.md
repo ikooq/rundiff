@@ -11,6 +11,7 @@ Browser-native JavaScript. No backend, API keys, or installation to try the demo
 ## What it does
 
 - Paste two public GitHub Actions run URLs to compare completed runs.
+- Paste one public run URL to find and compare the previous successful run of the same workflow and branch.
 - Copy a link that fills the same two run URLs for a colleague; the visitor starts the comparison explicitly.
 - See job and step durations, status changes, and added or removed items.
 - Try a built-in synthetic example without authentication or API calls.
@@ -37,6 +38,12 @@ https://github.com/OWNER/REPO/actions/runs/CANDIDATE_ID
 ```
 
 An explicit attempt URL ending in `/attempts/2` is supported. Without it, RunDiff selects and pins the latest attempt reported when loading begins.
+
+## Compare with the previous successful run
+
+Choose **Previous successful run**, paste the candidate URL, then choose **Find & compare**. RunDiff searches up to 300 successful runs of the same workflow and branch, selects the one with the highest run number below the candidate, and compares both selected attempts. The chosen pair appears in the two-URL form, where you can copy a share link. If there is no branch or no earlier success within the search limit, RunDiff explains the problem and you can compare two URLs manually.
+
+For a real example, use `https://github.com/ikooq/rundiff/actions/runs/48073941369`. The previous successful run on `main` for that workflow is `48073243238`. GitHub API quotas can prevent a fresh anonymous comparison until they reset.
 
 ## Share a comparison
 
@@ -74,7 +81,7 @@ Export produces a standalone HTML report with job and step timing, outcomes, and
 
 - Live fetching supports public repositories on **github.com**. Private repositories and GitHub Enterprise hosts are outside the current release.
 - Live requests go from your browser directly to `api.github.com`, without credentials. No backend, analytics, or token storage is used.
-- Anonymous GitHub REST access is usually limited to **60 requests per hour per IP**. Each comparison needs metadata plus every page of jobs for each run (100 jobs per page). Errors explain quota and network failures.
+- Anonymous GitHub REST access is usually limited to **60 requests per hour per IP**. Each two-URL comparison needs metadata plus every page of jobs for each run (100 jobs per page). Previous-success search also requests candidate metadata and up to three pages of workflow runs. Errors explain quota and network failures.
 - Imported files are processed locally. The demo works after the app has loaded, even when the network is disabled. First loading the hosted application still requires access to the host; there is no service-worker installation.
 - Live fetching has a 10,000-job cap per attempt. Snapshots have a 20,000 combined job/step cap per file. Run names, steps and imported text are displayed as text, never executed.
 - Browser-native modules and modern AbortSignal APIs require a current browser.
