@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "repository": "example/rundiff-demo",
+  "workflowName": "CI",
+  "runId": 101,
+  "attempt": 1,
+  "url": "https://github.com/example/rundiff-demo/actions/runs/101",
+  "status": "completed",
+  "conclusion": "success",
+  "startedAt": "2026-01-15T12:00:00.000Z",
+  "completedAt": "2026-01-15T12:04:08.000Z",
+  "jobs": [
+    {
+      "id": 1,
+      "name": "test (ubuntu, Node 22)",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-01-15T12:00:00.000Z",
+      "completedAt": "2026-01-15T12:04:08.000Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:00.000Z",
+          "completedAt": "2026-01-15T12:00:08.000Z"
+        },
+        {
+          "number": 2,
+          "name": "Install dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:08.000Z",
+          "completedAt": "2026-01-15T12:00:50.000Z"
+        },
+        {
+          "number": 3,
+          "name": "Run tests",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:50.000Z",
+          "completedAt": "2026-01-15T12:03:00.000Z"
+        },
+        {
+          "number": 4,
+          "name": "Build",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:03:00.000Z",
+          "completedAt": "2026-01-15T12:04:05.000Z"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-01-15T12:00:00.000Z",
+      "completedAt": "2026-01-15T12:00:34.000Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:00.000Z",
+          "completedAt": "2026-01-15T12:00:08.000Z"
+        },
+        {
+          "number": 2,
+          "name": "Lint",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:08.000Z",
+          "completedAt": "2026-01-15T12:00:34.000Z"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "legacy checks",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-01-15T12:00:00.000Z",
+      "completedAt": "2026-01-15T12:00:45.000Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Check legacy output",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:00.000Z",
+          "completedAt": "2026-01-15T12:00:45.000Z"
+        }
+      ]
+    }
+  ]
+}

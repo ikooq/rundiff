@@ -1,0 +1,73 @@
+import { normalizeRun } from './snapshot.js';
+
+export function parseRunUrl(value) {
+  let url;
+  try { url = new URL(value.trim()); } catch { throw new Error('Enter a full GitHub Actions run URL.'); }
+  if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.port || url.username || url.password) {
+    throw new Error('Use an HTTPS run URL on github.com without credentials or a custom port.');
+  }
+  const match = url.pathname.match(/^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)(?:\/attempts\/(\d+))?\/?$/);
+  if (!match || ['.', '..'].includes(match[1]) || ['.', '..'].includes(match[2])) {
+    throw new Error('Expected https://github.com/owner/repo/actions/runs/123, optionally /attempts/2.');
+  }
+  const runId = Number(match[3]);
+  const attempt = match[4] ? Number(match[4]) : null;
+  if (!Number.isSafeInteger(runId) || runId < 1 || (attempt !== null && (!Number.isSafeInteger(attempt) || attempt < 1))) {
+    throw new Error('Run and attempt IDs must be positive safe integers.');
+  }
+  return { repository: `${match[1]}/${match[2]}`, runId, attempt };
+}
+
+export async function fetchRun(value, { fetchImpl = globalThis.fetch, signal } = {}) {
+  const { repository, runId, attempt } = parseRunUrl(value);
+  async function get(path) {
+    let response;
+    try {
+      response = await fetchImpl(`https://api.github.com${path}`, {
+        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
+        credentials: 'omit', referrerPolicy: 'no-referrer',
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000)
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new Error('Could not reach GitHub. Check your connection, then retry or use the built-in demo.');
+    }
+    if (!response.ok) {
+      if (response.status === 404) throw new Error('Run or attempt not found. This version supports public repositories only.');
+      if (response.status === 403 || response.status === 429) {
+        const limited = response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after');
+        throw new Error(limited
+          ? 'GitHub API rate limit reached. Try again later or use local JSON snapshots. Anonymous access is usually limited to 60 requests per hour per IP.'
+          : 'GitHub denied access. Check that the repository and its Actions runs are public.');
+      }
+      throw new Error(`GitHub returned HTTP ${response.status}. Try again later.`);
+    }
+    try { return await response.json(); } catch { throw new Error('GitHub returned an invalid JSON response.'); }
+  }
+  const base = `/repos/${repository}/actions/runs/${runId}`;
+  const run = await get(attempt === null ? base : `${base}/attempts/${attempt}`);
+  const selectedAttempt = attempt ?? run.run_attempt;
+  if (run.id !== runId || !Number.isSafeInteger(selectedAttempt) || selectedAttempt < 1 || run.run_attempt !== selectedAttempt) {
+    throw new Error('GitHub returned inconsistent run or attempt metadata.');
+  }
+  const jobs = [];
+  let expectedTotal = null;
+  const seenIds = new Set();
+  for (let page = 1; page <= 100; page++) {
+    const result = await get(`${base}/attempts/${selectedAttempt}/jobs?per_page=100&page=${page}`);
+    if (!Array.isArray(result.jobs) || !Number.isSafeInteger(result.total_count) || result.total_count < 0 || result.jobs.length > 100) {
+      throw new Error('GitHub returned an invalid jobs page.');
+    }
+    if (expectedTotal !== null && result.total_count !== expectedTotal) throw new Error('Run jobs changed while loading. Retry after the run has completed.');
+    expectedTotal = result.total_count;
+    for (const job of result.jobs) {
+      if (seenIds.has(job.id)) throw new Error('GitHub returned duplicate jobs across pages. Retry this comparison.');
+      seenIds.add(job.id);
+      jobs.push(job);
+    }
+    if (jobs.length > expectedTotal) throw new Error('GitHub returned inconsistent job counts.');
+    if (jobs.length === expectedTotal) return normalizeRun(run, jobs, repository);
+    if (result.jobs.length === 0) throw new Error('GitHub returned an incomplete jobs listing. Retry this comparison.');
+  }
+  throw new Error('This run exceeds the 10,000-job safety limit. Use a smaller run or import a snapshot.');
+}

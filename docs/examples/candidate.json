@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "repository": "example/rundiff-demo",
+  "workflowName": "CI",
+  "runId": 102,
+  "attempt": 1,
+  "url": "https://github.com/example/rundiff-demo/actions/runs/102",
+  "status": "completed",
+  "conclusion": "success",
+  "startedAt": "2026-01-15T12:00:00.000Z",
+  "completedAt": "2026-01-15T12:08:00.000Z",
+  "jobs": [
+    {
+      "id": 11,
+      "name": "test (ubuntu, Node 22)",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-01-15T12:00:00.000Z",
+      "completedAt": "2026-01-15T12:08:00.000Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:00.000Z",
+          "completedAt": "2026-01-15T12:00:08.000Z"
+        },
+        {
+          "number": 2,
+          "name": "Install dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:08.000Z",
+          "completedAt": "2026-01-15T12:02:34.000Z"
+        },
+        {
+          "number": 3,
+          "name": "Run tests",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:02:34.000Z",
+          "completedAt": "2026-01-15T12:06:55.000Z"
+        },
+        {
+          "number": 4,
+          "name": "Build",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:06:55.000Z",
+          "completedAt": "2026-01-15T12:07:57.000Z"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-01-15T12:00:00.000Z",
+      "completedAt": "2026-01-15T12:00:29.000Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:00.000Z",
+          "completedAt": "2026-01-15T12:00:08.000Z"
+        },
+        {
+          "number": 2,
+          "name": "Lint",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:08.000Z",
+          "completedAt": "2026-01-15T12:00:29.000Z"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-01-15T12:00:00.000Z",
+      "completedAt": "2026-01-15T12:00:52.000Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Typecheck",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-01-15T12:00:00.000Z",
+          "completedAt": "2026-01-15T12:00:52.000Z"
+        }
+      ]
+    }
+  ]
+}

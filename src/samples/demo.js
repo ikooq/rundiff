@@ -1,0 +1,28 @@
+const timestamp = seconds => new Date(Date.UTC(2026, 0, 15, 12, 0, seconds)).toISOString();
+function step(number, name, start, end, conclusion = 'success') {
+  return { number, name, status: 'completed', conclusion, startedAt: timestamp(start), completedAt: timestamp(end) };
+}
+function job(id, name, start, end, steps, conclusion = 'success') {
+  return { id, name, status: 'completed', conclusion, startedAt: timestamp(start), completedAt: timestamp(end), steps };
+}
+function run(runId, duration, jobs) {
+  return { schemaVersion: 1, repository: 'example/rundiff-demo', workflowName: 'CI', runId, attempt: 1,
+    url: `https://github.com/example/rundiff-demo/actions/runs/${runId}`, status: 'completed', conclusion: 'success',
+    startedAt: timestamp(0), completedAt: timestamp(duration), jobs };
+}
+
+// Entirely synthetic: these IDs do not identify a real repository or real runs.
+export function createDemo() {
+  return {
+    baseline: run(101, 248, [
+      job(1, 'test (ubuntu, Node 22)', 0, 248, [step(1, 'Checkout', 0, 8), step(2, 'Install dependencies', 8, 50), step(3, 'Run tests', 50, 180), step(4, 'Build', 180, 245)]),
+      job(2, 'lint', 0, 34, [step(1, 'Checkout', 0, 8), step(2, 'Lint', 8, 34)]),
+      job(3, 'legacy checks', 0, 45, [step(1, 'Check legacy output', 0, 45)])
+    ]),
+    candidate: run(102, 480, [
+      job(11, 'test (ubuntu, Node 22)', 0, 480, [step(1, 'Checkout', 0, 8), step(2, 'Install dependencies', 8, 154), step(3, 'Run tests', 154, 415), step(4, 'Build', 415, 477)]),
+      job(12, 'lint', 0, 29, [step(1, 'Checkout', 0, 8), step(2, 'Lint', 8, 29)]),
+      job(13, 'typecheck', 0, 52, [step(1, 'Typecheck', 0, 52)])
+    ])
+  };
+}
