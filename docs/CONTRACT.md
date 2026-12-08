@@ -1,0 +1,106 @@
+# Frozen v1 module contract
+
+All source files are native JavaScript ES modules. Times are ISO-8601 UTC strings; durations and deltas use milliseconds. Browser globals must not be accessed at core module import time.
+
+## Normalized input
+
+```js
+// RunSnapshot (JSON serializable)
+{
+  schemaVersion: 1,
+  repository: "owner/repo",
+  workflowName: "CI",
+  runId: 123,
+  attempt: 1,
+  url: "https://github.com/owner/repo/actions/runs/123",
+  status: "completed",
+  conclusion: "success", // string or null
+  startedAt: "2026-01-01T00:00:00Z", // ISO string or null
+  completedAt: "2026-01-01T00:01:00Z", // ISO string or null
+  jobs: [{
+    id: 1001,
+    name: "test (ubuntu, 22)",
+    status: "completed",
+    conclusion: "success", // string or null
+    startedAt: "2026-01-01T00:00:00Z", // ISO string or null
+    completedAt: "2026-01-01T00:01:00Z", // ISO string or null
+    steps: [{
+      number: 1,
+      name: "Install dependencies",
+      status: "completed",
+      conclusion: "success", // string or null
+      startedAt: "2026-01-01T00:00:00Z", // ISO string or null
+      completedAt: "2026-01-01T00:00:20Z" // ISO string or null
+    }]
+  }]
+}
+```
+
+## Core API: src/core/compare.js
+
+Export `compareRuns(baseline, candidate)`. It returns:
+
+```js
+{
+  baseline, candidate, // original snapshots, not mutated
+  warnings: [], // human-readable strings
+  summary: {
+    baselineDurationMs: null, // finite non-negative number or null
+    candidateDurationMs: null,
+    deltaMs: null, // candidate - baseline, signed number or null
+    deltaPercent: null // (candidate - baseline) / baseline * 100; null if baseline = 0
+  },
+  jobs: [{
+    key: "job:test (ubuntu, 22):1", // stable unique string
+    name: "test (ubuntu, 22)",
+    change: "matched", // matched | added | removed | ambiguous
+    baseline: null, // source job or null
+    candidate: null, // source job or null
+    baselineDurationMs: null,
+    candidateDurationMs: null,
+    deltaMs: null,
+    deltaPercent: null,
+    statusChanged: false, // compare both status and conclusion when matched
+    steps: [] // same row shape, source step instead of job, no nested steps property
+  }]
+}
+```
+
+Rules:
+
+- Match jobs by exact full name (including matrix suffix), never by GitHub numeric IDs.
+- Match steps within matched jobs by exact name when unique, even when step numbers move.
+- Duplicate names are ambiguous: emit separate one-sided rows with change=ambiguous, null delta, and a warning. Never pair by index or guess a rename. For duplicates on either side, do not match any item of that name across sides.
+- Unique unmatched names are added/removed. Steps of an added/removed job have the same change.
+- Deterministic order: baseline input order, then candidate-only input order.
+- Durations require completed status, a non-skipped conclusion, valid timestamps, and end >= start; otherwise null. A valid zero duration stays zero.
+- Summary is elapsed run wall time, not the sum of parallel jobs. Do not substitute job sums for missing run timestamps.
+- Missing duration on either side means null delta and percentage; added/removed rows have null delta and false statusChanged.
+- Warnings cover incomplete runs, incompatible repository/workflow, unknown durations, and ambiguous matches. Do not infer cache failures or other root causes.
+- Validate structural input and schema version; throw a descriptive Error for malformed structures. Missing timestamps and unknown string statuses are valid and produce unknown duration. Never mutate inputs.
+
+## UI API: src/ui/app.js
+
+Export `mountApp(root, { onCompare, onDemo, onImport, onExport })` returning:
+
+```js
+{
+  setLoading(isLoading),
+  setError(message), // string or null
+  setResult(comparison), // core output or null
+  destroy()
+}
+```
+
+Callbacks:
+
+- `onCompare({ baselineUrl, candidateUrl })`
+- `onDemo()`
+- `onImport({ baselineFile, candidateFile })` with two File objects
+- `onExport()`
+
+The integration agent handles asynchronous actions, errors, data retrieval, JSON parsing, export, and calls setters. UI owns the forms, labels, loading state, warnings, summary, sortable comparison rows, job/step expansion, empty/error states, accessible theme, and responsive layout. Keep source row order unless the user explicitly chooses a UI sort. Render null durations as unknown. A standalone export renderer may be added by integration later; do not implement export inside the UI lane.
+
+## HTML shell
+
+index.html links styles/app.css, contains `<main id="app"></main>`, and loads `/src/main.js` as a module. src/main.js is owned by integration and may not exist while the UI branch is in development. Do not commit a replacement main.js. Expose UI smoke-test fixtures only inside owned test paths.
