@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildShareUrl, normalizePublicRunUrl, parseShareParams } from '../../src/ui/share.js';
+
+const BASELINE = 'https://github.com/actions/runner/actions/runs/47853886128/attempts/1';
+const CANDIDATE = 'https://github.com/actions/runner/actions/runs/47853886128/attempts/2';
+
+test('buildShareUrl works for local root and GitHub Pages /rundiff/ subpath', () => {
+  const local = buildShareUrl('http://127.0.0.1:4173/?old=1#hash', BASELINE, CANDIDATE);
+  assert.ok(local);
+  const localParsed = new URL(local);
+  assert.equal(localParsed.origin, 'http://127.0.0.1:4173');
+  assert.equal(localParsed.pathname, '/');
+  assert.equal(localParsed.hash, '');
+  assert.equal(localParsed.searchParams.get('baseline'), BASELINE);
+  assert.equal(localParsed.searchParams.get('candidate'), CANDIDATE);
+  assert.deepEqual([...localParsed.searchParams.keys()], ['baseline', 'candidate']);
+
+  const pages = buildShareUrl('https://ikooq.github.io/rundiff/', BASELINE, CANDIDATE);
+  assert.ok(pages);
+  const pagesParsed = new URL(pages);
+  assert.equal(pagesParsed.origin, 'https://ikooq.github.io');
+  assert.equal(pagesParsed.pathname, '/rundiff/');
+  assert.equal(pagesParsed.searchParams.get('baseline'), BASELINE);
+  assert.equal(pagesParsed.searchParams.get('candidate'), CANDIDATE);
+});
+
+test('buildShareUrl rejects invalid, non-github, or credentialed URLs', () => {
+  assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'http://github.com/o/r/actions/runs/1', CANDIDATE), null);
+  assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'https://user:pass@github.com/o/r/actions/runs/1', CANDIDATE), null);
+  assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'https://example.com/o/r/actions/runs/1', CANDIDATE), null);
+  assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', '', CANDIDATE), null);
+});
+
+test('parseShareParams decodes valid params and safely ignores malformed or overly long ones', () => {
+  const shareUrl = buildShareUrl('https://ikooq.github.io/rundiff/', BASELINE, CANDIDATE);
+  const parsed = parseShareParams(new URL(shareUrl).search);
+  assert.deepEqual(parsed, {
+    baselineUrl: BASELINE,
+    candidateUrl: CANDIDATE,
+    hadInvalid: false,
+  });
+
+  const malicious = '?baseline=' + encodeURIComponent('<img src=x onerror=alert(1)>') + '&candidate=' + encodeURIComponent(CANDIDATE);
+  const parsedMalicious = parseShareParams(malicious);
+  assert.equal(parsedMalicious.baselineUrl, null);
+  assert.equal(parsedMalicious.candidateUrl, CANDIDATE);
+  assert.equal(parsedMalicious.hadInvalid, true);
+
+  const tooLong = '?baseline=' + encodeURIComponent('https://github.com/o/r/actions/runs/' + '1'.repeat(600));
+  const parsedLong = parseShareParams(tooLong);
+  assert.equal(parsedLong.baselineUrl, null);
+  assert.equal(parsedLong.hadInvalid, true);
+
+  assert.deepEqual(parseShareParams(''), { baselineUrl: null, candidateUrl: null, hadInvalid: false });
+});
+
+test('normalizePublicRunUrl strips trailing slash and rejects ports', () => {
+  assert.equal(
+    normalizePublicRunUrl('https://github.com/owner/repo/actions/runs/123/'),
+    'https://github.com/owner/repo/actions/runs/123'
+  );
+  assert.equal(
+    normalizePublicRunUrl('https://github.com:443/owner/repo/actions/runs/123'),
+    'https://github.com/owner/repo/actions/runs/123'
+  );
+  assert.equal(
+    normalizePublicRunUrl('https://github.com:8443/owner/repo/actions/runs/123'),
+    null
+  );
+});
