@@ -130,6 +130,21 @@ function validateUrls(baselineValue, candidateValue) {
   return { ok: true, baselineUrl: baseline.raw, candidateUrl: candidate.raw, invalid: [] };
 }
 
+function validateCandidateUrl(candidateValue) {
+  const candidate = parseRunUrl(candidateValue);
+  if (!candidate.ok && candidate.reason === "empty") {
+    return { ok: false, message: "Enter a candidate URL.", invalid: ["candidate"] };
+  }
+  if (!candidate.ok) {
+    return {
+      ok: false,
+      message: "Enter a candidate URL that starts with http:// or https://.",
+      invalid: ["candidate"],
+    };
+  }
+  return { ok: true, candidateUrl: candidate.raw, invalid: [] };
+}
+
 function selectedFile(input) {
   const list = input?.files;
   if (!list || list.length < 1) return null;
@@ -192,6 +207,7 @@ export function mountApp(root, callbacks = {}) {
   }
   const uid = `rd${nextMountId++}`;
   const onCompare = typeof callbacks.onCompare === "function" ? callbacks.onCompare : null;
+  const onComparePrevious = typeof callbacks.onComparePrevious === "function" ? callbacks.onComparePrevious : null;
   const onDemo = typeof callbacks.onDemo === "function" ? callbacks.onDemo : null;
   const onImport = typeof callbacks.onImport === "function" ? callbacks.onImport : null;
   const onExport = typeof callbacks.onExport === "function" ? callbacks.onExport : null;
@@ -206,6 +222,7 @@ export function mountApp(root, callbacks = {}) {
     sortMode: "source",
     sortDir: "asc",
     expanded: new Set(),
+    mode: "pair",
   };
   const panels = new Map();
   let seq = 0;
@@ -274,14 +291,37 @@ export function mountApp(root, callbacks = {}) {
     className: "hint",
     text: "Export is available after a comparison is shown.",
   });
+  const pairModeButton = h("button", {
+    className: "secondary mode-btn",
+    type: "button",
+    text: "Compare two runs",
+    attrs: { "aria-pressed": "true" },
+  });
+  const previousModeButton = h("button", {
+    className: "secondary mode-btn",
+    type: "button",
+    text: "Previous successful run",
+    attrs: { "aria-pressed": "false" },
+  });
+  const modeHint = h("p", {
+    className: "hint",
+    text: "Finds the previous successful run of the same workflow and branch. Timing differences are observations, not proof of a root cause.",
+  });
+  modeHint.hidden = true;
+  const baselineGroup = h("div", { className: "run-input" }, [
+    h("label", { attrs: { for: baselineUrl.id }, text: "Baseline URL" }),
+    baselineUrl,
+  ]);
   const form = h("form", { className: "compare-form", attrs: { novalidate: true } }, [
     h("fieldset", {}, [
       h("legend", { text: "Runs to compare" }),
+      h("div", { className: "mode-toggle", attrs: { role: "group", "aria-label": "Comparison mode" } }, [
+        pairModeButton,
+        previousModeButton,
+      ]),
+      modeHint,
       h("div", { className: "pair" }, [
-        h("div", { className: "run-input" }, [
-          h("label", { attrs: { for: baselineUrl.id }, text: "Baseline URL" }),
-          baselineUrl,
-        ]),
+        baselineGroup,
         h("div", { className: "run-input" }, [
           h("label", { attrs: { for: candidateUrl.id }, text: "Candidate URL" }),
           candidateUrl,
@@ -339,6 +379,14 @@ export function mountApp(root, callbacks = {}) {
 
   function syncActions() {
     const busy = state.loading;
+    const isPrevious = state.mode === "previous";
+    pairModeButton.disabled = busy;
+    previousModeButton.disabled = busy;
+    pairModeButton.setAttribute("aria-pressed", isPrevious ? "false" : "true");
+    previousModeButton.setAttribute("aria-pressed", isPrevious ? "true" : "false");
+    baselineGroup.hidden = isPrevious;
+    modeHint.hidden = !isPrevious;
+    compareButton.textContent = isPrevious ? "Find & compare" : "Compare runs";
     compareButton.disabled = busy;
     demoButton.disabled = busy;
     importButton.disabled = busy;
@@ -627,6 +675,20 @@ export function mountApp(root, callbacks = {}) {
     event.preventDefault();
     if (state.destroyed || state.loading) return;
     if (event.submitter && event.submitter !== compareButton) return;
+    if (state.mode === "previous") {
+      const check = validateCandidateUrl(candidateUrl.value);
+      if (!check.ok) {
+        setFormStatus(check.message, check.invalid);
+        state.comparison = null;
+        state.expanded.clear();
+        renderResults();
+        syncActions();
+        return;
+      }
+      setFormStatus("");
+      onComparePrevious?.({ candidateUrl: check.candidateUrl });
+      return;
+    }
     const check = validateUrls(baselineUrl.value, candidateUrl.value);
     if (!check.ok) {
       setFormStatus(check.message, check.invalid);
@@ -638,6 +700,20 @@ export function mountApp(root, callbacks = {}) {
     }
     setFormStatus("");
     onCompare?.({ baselineUrl: check.baselineUrl, candidateUrl: check.candidateUrl });
+  });
+
+  listen(pairModeButton, "click", () => {
+    if (state.destroyed || state.loading || state.mode === "pair") return;
+    state.mode = "pair";
+    setFormStatus("");
+    syncActions();
+  });
+
+  listen(previousModeButton, "click", () => {
+    if (state.destroyed || state.loading || state.mode === "previous") return;
+    state.mode = "previous";
+    setFormStatus("");
+    syncActions();
   });
 
   listen(demoButton, "click", () => {
@@ -782,6 +858,13 @@ export function mountApp(root, callbacks = {}) {
       state.comparison = comparison && typeof comparison === "object" ? comparison : null;
       state.expanded.clear();
       renderResults();
+      syncActions();
+    },
+    setResolvedUrls({ baselineUrl: nextBaseline, candidateUrl: nextCandidate } = {}) {
+      if (state.destroyed) return;
+      if (typeof nextBaseline === "string") baselineUrl.value = nextBaseline;
+      if (typeof nextCandidate === "string") candidateUrl.value = nextCandidate;
+      state.mode = "pair";
       syncActions();
     },
     destroy() {

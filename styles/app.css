@@ -200,6 +200,19 @@ input[aria-invalid=true] {
 input:disabled {
   opacity:.65
 }
+.mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
 .actions {
   display:flex;
   align-items:center;
