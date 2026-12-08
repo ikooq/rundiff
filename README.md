@@ -11,6 +11,7 @@ Browser-native JavaScript. No backend, API keys, or installation to try the demo
 ## What it does
 
 - Paste two public GitHub Actions run URLs to compare completed runs.
+- Copy a link that fills the same two run URLs for a colleague; the visitor starts the comparison explicitly.
 - See job and step durations, status changes, and added or removed items.
 - Try a built-in synthetic example without authentication or API calls.
 - Import normalized JSON snapshots and export a standalone HTML report.
@@ -36,6 +37,12 @@ https://github.com/OWNER/REPO/actions/runs/CANDIDATE_ID
 ```
 
 An explicit attempt URL ending in `/attempts/2` is supported. Without it, RunDiff selects and pins the latest attempt reported when loading begins.
+
+## Share a comparison
+
+Enter two public GitHub Actions run URLs, then choose **Copy share link**. The link opens RunDiff with those URLs filled in. It does not start a GitHub API request; the visitor chooses **Compare runs** to fetch and compare them. Clipboard access requires a secure context and browser permission. If the browser blocks it, RunDiff displays the link for manual copying.
+
+Share links contain only the two normalized run URLs in `baseline` and `candidate` query parameters. They do not contain snapshots, comparison results, or credentials. The repository names and run IDs are visible in the link, browser history, and any place you paste it, so share only public runs you are comfortable disclosing. Invalid or unsupported parameters are ignored with a message. Links use the current site path, including `/rundiff/` on GitHub Pages.
 
 ## Local snapshots and reports
 
@@ -94,6 +101,7 @@ npm run smoke:live -- BASELINE_RUN_URL CANDIDATE_RUN_URL
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Validation evidence: [docs/VALIDATION.md](docs/VALIDATION.md)
 - Demo publishing instructions and release drafts: [docs/RELEASE.md](docs/RELEASE.md)
+- Technical launch and short-post drafts: [docs/LAUNCH.md](docs/LAUNCH.md)
 - Bug reports and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Positioning

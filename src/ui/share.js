@@ -1,3 +1,5 @@
+import { parseRunUrl } from "../github/client.js";
+
 /**
  * Pure helpers for building and parsing shareable RunDiff comparison URLs.
  * Only public GitHub Actions run URLs are included; no tokens, snapshots, or results.
@@ -5,7 +7,6 @@
  */
 
 const MAX_PARAM_LENGTH = 512;
-const RUN_PATH_RE = /^\/([^/]+)\/([^/]+)\/actions\/runs\/(\d+)(?:\/attempts\/(\d+))?\/?$/;
 
 /**
  * Validate that a string is a public github.com Actions run URL.
@@ -22,9 +23,11 @@ export function normalizePublicRunUrl(raw) {
   } catch {
     return null;
   }
-  if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com') return null;
-  if (parsed.username || parsed.password || parsed.port) return null;
-  if (!RUN_PATH_RE.test(parsed.pathname)) return null;
+  try {
+    parseRunUrl(trimmed);
+  } catch {
+    return null;
+  }
   return `${parsed.origin}${parsed.pathname.replace(/\/$/, '')}`;
 }
 

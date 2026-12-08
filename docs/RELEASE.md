@@ -1,4 +1,10 @@
-# RunDiff v0.1.1 release and launch materials
+# RunDiff release and launch materials
+
+## v0.2.0 candidate
+
+The next release adds shareable comparison links. The link carries two public GitHub Actions run URLs and pre-fills the form; the visitor starts the API request explicitly. It also adds contributor guidance, issue templates, and repository topics. The link behavior and published site must pass the release gate below before tagging. Draft technical and short community posts are in [LAUNCH.md](LAUNCH.md); they have not been posted.
+
+## v0.1.1 history
 
 v0.1.0 remains at `c117b6846b0f8a6065faa3b522daa1b65d52fa22`. The 0.1.1 patch release adds the Pages deployment, published demo links, and the QA fix that clears an old comparison after invalid form submission. The second agent's test record is in [QA.md](QA.md). [Checks](https://github.com/ikooq/rundiff/actions/runs/48037902787) and [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48037902817) passed on the integrated code, followed by a public browser smoke check.
 

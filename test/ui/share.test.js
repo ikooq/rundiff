@@ -29,6 +29,9 @@ test('buildShareUrl rejects invalid, non-github, or credentialed URLs', () => {
   assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'http://github.com/o/r/actions/runs/1', CANDIDATE), null);
   assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'https://user:pass@github.com/o/r/actions/runs/1', CANDIDATE), null);
   assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'https://example.com/o/r/actions/runs/1', CANDIDATE), null);
+  assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'https://github.com/o/r/actions/runs/0', CANDIDATE), null);
+  assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'https://github.com/o/r/actions/runs/9007199254740992', CANDIDATE), null);
+  assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', 'https://github.com/%2F/r/actions/runs/1', CANDIDATE), null);
   assert.equal(buildShareUrl('https://ikooq.github.io/rundiff/', '', CANDIDATE), null);
 });
 

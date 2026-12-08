@@ -1,0 +1,27 @@
+# Launch drafts
+
+These are drafts for the project owner to review and post personally after the sharing feature is verified on the public demo. No community messages have been sent. Check each community's current rules and replace first-person wording with the author's own account.
+
+## Technical article draft
+
+**Title:** Comparing GitHub Actions runs without adding a CI service
+
+When CI gets slower, I usually have two links: a run that felt normal and a newer run that did not. GitHub shows each run, but I wanted a quick way to line up their jobs and steps. RunDiff takes those two public run URLs and builds a comparison in the browser. The [demo](https://ikooq.github.io/rundiff/) also has a synthetic example, so you can inspect the interface without making an API request.
+
+The important part is choosing what the numbers mean. Jobs can run in parallel, so adding every job duration does not give the elapsed time of the workflow. RunDiff treats the run summary as elapsed wall time, from the run start to the latest known eligible job completion. If the timestamps are missing, the duration stays unknown. A zero-millisecond duration remains zero, while a percentage change from a zero baseline stays unavailable.
+
+GitHub Actions reruns need their own handling. A run URL can select an explicit attempt; otherwise RunDiff pins the latest attempt when loading starts. It paginates jobs for that attempt. A rerun may include only selected jobs, so a missing job in the comparison does not necessarily mean the workflow definition changed. The interface warns about this rather than inventing a cause.
+
+Matching is deliberately conservative. Jobs and steps are paired by exact unique names, including matrix suffixes. A duplicate name is ambiguous, and a rename appears as removal plus addition. This can leave some comparisons unresolved, but it avoids presenting a guessed pair as fact. A longer step is an observation, not proof that a cache, dependency, or code change caused it.
+
+RunDiff has no backend, account, analytics, or token storage. Public run data comes from GitHub's API directly to the browser, subject to anonymous rate limits. You can also import two RunDiff JSON snapshots locally and export a standalone HTML report. That report can contain run names and metadata, so review it before sharing.
+
+The next release adds a link that preloads the two public run URLs into the form. Opening the link does not fetch run data until the visitor explicitly starts the comparison. The link carries only those two URLs, not snapshots, reports, or credentials. This paragraph must be rechecked against the released implementation before posting.
+
+If you investigate slow CI, I would value concrete examples where matching by name is insufficient, especially matrix jobs or partial reruns. The [source and issue templates](https://github.com/ikooq/rundiff) are open for feedback.
+
+## Short post draft
+
+I built [RunDiff](https://ikooq.github.io/rundiff/) to compare two public GitHub Actions runs in the browser. It lines up jobs and steps, keeps unknown timings unknown, and warns when a rerun may contain only some jobs. The synthetic example works without API requests. The next release also lets you share a link that fills in the two run URLs, with the actual comparison still started by the visitor. What detail would help you investigate a slow workflow? [Source](https://github.com/ikooq/rundiff)
+
+Verify the sharing sentence and the linked demo before using this draft. Post only where the topic fits and the community permits project posts; do not request votes or stars.
