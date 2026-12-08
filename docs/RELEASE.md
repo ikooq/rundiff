@@ -1,8 +1,8 @@
 # RunDiff release and launch materials
 
-## v0.4.0 candidate
+## v0.4.0
 
-The next release adds a bounded Markdown summary that the user can copy into a PR or issue. It includes links, elapsed wall time, outcomes, warnings, and up to ten jobs; it does not post anything to GitHub. Clipboard failure exposes a manual-copy field. Release only after the generator, browser UI, fallback, security cases, CI, and public Pages have been verified. No community messages have been sent.
+This release adds a bounded Markdown summary that the user can copy into a PR or issue. It includes verified run links, elapsed wall time, outcomes, warnings, and up to ten jobs; it does not post anything to GitHub. Clipboard failure exposes a manual-copy field. The generator, browser UI, fallback, malicious-string cases, CI, and public Pages were verified as recorded in [VALIDATION.md](VALIDATION.md). No community messages have been sent.
 
 ## v0.3.0
 

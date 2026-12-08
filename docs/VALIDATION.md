@@ -1,4 +1,15 @@
-# v0.1.0 validation record
+# RunDiff validation record
+
+## v0.4.0 Markdown summary
+
+- On Node 22, `npm run check` passed for 30 JavaScript files, `npm test` passed all 49 tests, and `npm run build` produced the static `dist/` site.
+- [Checks](https://github.com/ikooq/rundiff/actions/runs/48184229829) and [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48184229885) passed for the implementation commit. The final documentation commit is checked separately before tagging.
+- Chromium exercised the public [Pages demo](https://ikooq.github.io/rundiff/): copied the synthetic comparison summary and verified its elapsed time and run links; forced clipboard failure and verified identical text in the manual-copy field; confirmed the field clears when the comparison mode changes.
+- On the public site, JSON import of both examples, standalone HTML export, keyboard expansion/collapse, and the 390 px mobile layout passed. The refreshed `docs/images/comparison.png` and `docs/images/mobile.png` were visually inspected.
+- A direct anonymous public comparison of `ikooq/rundiff` runs `48073243238/attempts/1` and `48073941369/attempts/1` loaded one job, then produced a Markdown summary with both run links and observed elapsed times of 9.00 s and 8.00 s. No application page exceptions were observed.
+- Unit tests cover malicious Markdown/HTML strings, long names, invalid links, unknown and zero durations, duplicate matches, bounded output, and deterministic order. This is bounded coverage, not a claim that all GitHub run formats were tested.
+
+## v0.1.0 baseline
 
 Local and remote v0.1.0 verification completed on 2026-12-08. These are observed results, not guarantees for every workflow.
 
