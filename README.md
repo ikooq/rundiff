@@ -16,6 +16,7 @@ Browser-native JavaScript. No backend, API keys, or installation to try the demo
 - See job and step durations, status changes, and added or removed items.
 - Try a built-in synthetic example without authentication or API calls.
 - Import normalized JSON snapshots and export a standalone HTML report.
+- Copy a short Markdown summary into a PR or issue yourself.
 - Process imported files in the browser; no backend or paid API.
 
 Timing differences are observations, not proof of a root cause. RunDiff does not claim that a slower step proves a cache failure or a code regression.
@@ -69,6 +70,12 @@ npm run snapshot -- https://github.com/OWNER/REPO/actions/runs/456 candidate.jso
 The snapshot command refuses to overwrite existing files. The [full schema](docs/CONTRACT.md) describes the normalized format.
 
 Export produces a standalone HTML report with job and step timing, outcomes, and warnings. It contains no scripts, fonts, or external resources, and opens without a server or network connection. Names and run metadata remain in the report: review them before sharing it.
+
+## Copy a Markdown summary
+
+After any comparison, choose **Copy Markdown summary** to copy a compact report for a PR or issue. It includes run links, elapsed wall time, outcomes, warnings, and up to ten jobs. Status and presence changes appear first, followed by the largest measured job duration changes. Unknown timings stay unknown; the report never adds parallel job times or claims a cause for a change.
+
+If clipboard access is unavailable, RunDiff displays a text field for manual copying. Clipboard access normally requires HTTPS and a browser permission. The summary can include public run names, job names, and metadata from imported snapshots: review it before pasting. RunDiff never posts it automatically. The full HTML export remains available when you need all jobs and steps.
 
 ## How comparisons work
 

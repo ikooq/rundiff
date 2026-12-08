@@ -5,6 +5,7 @@ import { findPreviousSuccessfulRun } from './github/previous.js';
 import { importSnapshot } from './github/snapshot.js';
 import { createDemo } from './samples/demo.js';
 import { renderReport, downloadFile } from './io/report.js';
+import { renderMarkdownSummary } from './io/markdown.js';
 
 let result = null;
 let requestNumber = 0;
@@ -58,5 +59,6 @@ const ui = mountApp(document.querySelector('#app'), {
   onExport: () => {
     try { downloadFile(renderReport(result), 'rundiff-report.html'); }
     catch (error) { ui.setError(error.message); }
-  }
+  },
+  onCopyMarkdown: () => renderMarkdownSummary(result)
 });

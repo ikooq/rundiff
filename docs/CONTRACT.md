@@ -105,6 +105,10 @@ The integration agent handles asynchronous actions, errors, data retrieval, JSON
 
 The original comparison and RunSnapshot contracts above remain unchanged. The UI additionally accepts `onComparePrevious({ candidateUrl })` for a single public run URL. After discovery and loading, integration calls `setResolvedUrls({ baselineUrl, candidateUrl })` before `setResult(comparison)`. This fills the existing pair form so the resolved URLs are visible and shareable. Discovery is limited to the same workflow and branch and at most 300 successful run listings; it never substitutes another branch or silently claims an unsearched result is the nearest run.
 
+## v0.4 optional Markdown extension
+
+The UI additionally accepts a synchronous `onCopyMarkdown()` callback. Integration returns the current comparison's bounded Markdown summary. UI invokes it only while a result is present, then copies the returned string or exposes the same string in a readonly text field when clipboard access fails. UI never interprets the returned Markdown as HTML. The RunSnapshot and comparison contracts above remain unchanged.
+
 ## HTML shell
 
 index.html links styles/app.css, contains `<main id="app"></main>`, and loads `/src/main.js` as a module. src/main.js is owned by integration and may not exist while the UI branch is in development. Do not commit a replacement main.js. Expose UI smoke-test fixtures only inside owned test paths.

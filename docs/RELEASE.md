@@ -1,5 +1,9 @@
 # RunDiff release and launch materials
 
+## v0.4.0 candidate
+
+The next release adds a bounded Markdown summary that the user can copy into a PR or issue. It includes links, elapsed wall time, outcomes, warnings, and up to ten jobs; it does not post anything to GitHub. Clipboard failure exposes a manual-copy field. Release only after the generator, browser UI, fallback, security cases, CI, and public Pages have been verified. No community messages have been sent.
+
 ## v0.3.0
 
 This release adds a one-URL path: find the previous successful run of the same workflow and branch, compare the selected attempts, then share the resolved pair. Search scans at most 300 successful runs and reports when that bound or the anonymous API limit prevents a result. The implementation follows [GitHub's workflow-run REST endpoints](https://docs.github.com/en/rest/actions/workflow-runs). [Checks](https://github.com/ikooq/rundiff/actions/runs/48078426699) and [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48078426587) passed on the tagged commit. The public browser flow also passed with direct anonymous GitHub API requests after its quota reset; details are in [VALIDATION.md](VALIDATION.md). No community posts have been sent.

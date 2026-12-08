@@ -158,6 +158,16 @@ test('Copy Markdown summary button enables on result, copies via clipboard, and 
     assert.equal(fallbackTextarea.value, '## RunDiff Summary\n- Baseline: 1s\n- Candidate: 2s');
     assert.equal(formStatus.textContent, 'Clipboard unavailable. Copy the Markdown summary below manually.');
 
+    const previousMode = findAll(root, (n) => n.tagName === 'BUTTON' && n.textContent === 'Previous successful run')[0];
+    previousMode.click();
+    assert.equal(fallbackBox.hidden, true);
+    assert.equal(fallbackTextarea.value, '');
+    assert.equal(mdBtn.disabled, true);
+
+    ui.setResult(SAMPLE_COMPARISON);
+    await Promise.all(mdBtn.click());
+    assert.equal(fallbackBox.hidden, false);
+
     // 3. Clearing stale fallback on error / loading / null result
     ui.setError('Network error');
     assert.equal(fallbackBox.hidden, true);

@@ -704,6 +704,7 @@ export function mountApp(root, callbacks = {}) {
       if (!check.ok) {
         setFormStatus(check.message, check.invalid);
         state.comparison = null;
+        clearMarkdownFallback();
         state.expanded.clear();
         renderResults();
         syncActions();
@@ -717,6 +718,7 @@ export function mountApp(root, callbacks = {}) {
     if (!check.ok) {
       setFormStatus(check.message, check.invalid);
       state.comparison = null;
+      clearMarkdownFallback();
       state.expanded.clear();
       renderResults();
       syncActions();
@@ -730,6 +732,7 @@ export function mountApp(root, callbacks = {}) {
     if (state.destroyed || state.loading || state.mode === "pair") return;
     state.mode = "pair";
     state.comparison = null;
+    clearMarkdownFallback();
     state.expanded.clear();
     setFormStatus("");
     renderResults();
@@ -740,6 +743,7 @@ export function mountApp(root, callbacks = {}) {
     if (state.destroyed || state.loading || state.mode === "previous") return;
     state.mode = "previous";
     state.comparison = null;
+    clearMarkdownFallback();
     state.expanded.clear();
     setFormStatus("");
     renderResults();
