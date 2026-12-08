@@ -255,7 +255,7 @@ export function mountApp(root, callbacks = {}) {
   const demoButton = h("button", { className: "secondary", type: "button", text: "Try example" });
   const importButton = h("button", { className: "secondary", type: "button", text: "Import JSON" });
   const exportButton = h("button", {
-    className: "secondary",
+    className: "secondary export-action",
     type: "button",
     text: "Export report",
     disabled: true,
@@ -274,20 +274,23 @@ export function mountApp(root, callbacks = {}) {
         h("div", { className: "run-input" }, [
           h("label", { attrs: { for: baselineUrl.id }, text: "Baseline URL" }),
           baselineUrl,
-          h("label", { attrs: { for: baselineFile.id }, text: "Baseline JSON" }),
-          baselineFile,
-          baselineFileName,
         ]),
         h("div", { className: "run-input" }, [
           h("label", { attrs: { for: candidateUrl.id }, text: "Candidate URL" }),
           candidateUrl,
-          h("label", { attrs: { for: candidateFile.id }, text: "Candidate JSON" }),
-          candidateFile,
-          candidateFileName,
         ]),
       ]),
-      h("div", { className: "actions" }, [compareButton, demoButton, importButton, exportButton]),
+      h("div", { className: "actions" }, [compareButton, demoButton, exportButton]),
       exportHint,
+      h("details", { className: "import-panel" }, [
+        h("summary", { text: "Compare local JSON files" }),
+        h("div", { className: "pair" }, [
+          h("div", {}, [h("label", { attrs: { for: baselineFile.id }, text: "Baseline JSON" }), baselineFile, baselineFileName]),
+          h("div", {}, [h("label", { attrs: { for: candidateFile.id }, text: "Candidate JSON" }), candidateFile, candidateFileName]),
+        ]),
+        importButton,
+        h("p", { className: "hint", text: "RunDiff snapshots, up to 10 MiB each. Files stay in your browser." }),
+      ]),
       formStatus,
     ]),
   ]);
@@ -305,7 +308,7 @@ export function mountApp(root, callbacks = {}) {
 
   root.append(
     h("header", { className: "mast" }, [
-      h("h1", { text: "RunDiff" }),
+      h("h1", { text: "See where your CI slowed down." }),
       h("p", { text: "Compare two GitHub Actions runs and see which jobs and steps took longer." }),
     ]),
     form,
@@ -429,6 +432,7 @@ export function mountApp(root, callbacks = {}) {
         attrs: {
           "aria-expanded": open ? "true" : "false",
           "aria-controls": panelId,
+          "aria-describedby": nameId,
           "data-row-key": key,
           "data-step-count": String(steps.length),
         },
@@ -517,7 +521,7 @@ export function mountApp(root, callbacks = {}) {
         ])
       : null;
 
-    results.replaceChildren(
+    results.replaceChildren(...[
       h("section", { className: "section summary", attrs: { "aria-labelledby": `${uid}-summary` } }, [
         h("h2", { id: `${uid}-summary`, text: "Wall-clock change" }),
         h("div", { className: "figures" }, [
@@ -529,13 +533,6 @@ export function mountApp(root, callbacks = {}) {
           className: "note",
           text: "These times are elapsed durations. Parallel jobs are not added together.",
         }),
-      ]),
-      h("section", { className: "section runs", attrs: { "aria-labelledby": `${uid}-runs` } }, [
-        h("h2", { id: `${uid}-runs`, text: "Runs" }),
-        h("div", { className: "run-pair" }, [
-          renderRun("Baseline", state.comparison.baseline),
-          renderRun("Candidate", state.comparison.candidate),
-        ]),
       ]),
       warningBlock,
       h("section", { className: "section job-section", attrs: { "aria-labelledby": `${uid}-jobs` } }, [
@@ -572,7 +569,14 @@ export function mountApp(root, callbacks = {}) {
         h("p", { className: "no-jobs", text: "No jobs in this comparison.", hidden: jobs.length !== 0 }),
         h("ol", { className: "jobs" }),
       ]),
-    );
+      h("section", { className: "section runs", attrs: { "aria-labelledby": `${uid}-runs` } }, [
+        h("h2", { id: `${uid}-runs`, text: "Runs" }),
+        h("div", { className: "run-pair" }, [
+          renderRun("Baseline", state.comparison.baseline),
+          renderRun("Candidate", state.comparison.candidate),
+        ]),
+      ]),
+    ].filter(Boolean));
     renderJobs();
   }
 

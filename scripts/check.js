@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 let count = 0;
 async function check(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || ['node_modules', 'dist'].includes(entry.name)) continue;
+    if (entry.name.startsWith('.') || ['node_modules', 'dist', 'work'].includes(entry.name)) continue;
     const target = path.join(directory, entry.name);
     if (entry.isDirectory()) await check(target);
     else if (/\.[cm]?js$/.test(entry.name)) {

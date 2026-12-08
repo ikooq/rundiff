@@ -25,13 +25,13 @@ export function describeStatus(item) {
   }
   const conclusion = typeof item.conclusion === "string" ? item.conclusion : "";
   const status = typeof item.status === "string" ? item.status : "";
-  if (conclusion && CONCLUSIONS[conclusion]) {
+  if (conclusion && Object.hasOwn(CONCLUSIONS, conclusion)) {
     const known = CONCLUSIONS[conclusion];
     const detail = status && status !== "completed" ? `${conclusion}, ${status}` : conclusion;
     return { ...known, detail };
   }
   if (conclusion) return { label: conclusion, mark: "•", tone: "unknown", detail: conclusion };
-  if (status && STATUSES[status]) return { ...STATUSES[status], detail: status };
+  if (status && Object.hasOwn(STATUSES, status)) return { ...STATUSES[status], detail: status };
   if (status) return { label: status, mark: "•", tone: "unknown", detail: status };
   return { label: "Unknown", mark: "?", tone: "unknown", detail: "" };
 }
@@ -49,7 +49,7 @@ export function describeChange(change) {
     removed: { label: "Removed", mark: "−", tone: "removed" },
     ambiguous: { label: "Ambiguous", mark: "?", tone: "ambiguous" },
   };
-  if (typeof change === "string" && changes[change]) return changes[change];
+  if (typeof change === "string" && Object.hasOwn(changes, change)) return changes[change];
   if (typeof change === "string" && change) return { label: change, mark: "•", tone: "unknown" };
   return { label: "Unknown change", mark: "?", tone: "unknown" };
 }

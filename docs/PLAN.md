@@ -10,6 +10,8 @@
 
 Agents 2 and 3 must not edit shared contract, package.json, main.js, each other's files, or integration files. They may work in parallel against CONTRACT.md. Use temporary in-memory fixtures inside owned tests for development; never commit real private run data.
 
+Integration handoff: agent 2 completed commit 9724b5b. Agent 3 reached its usage limit after writing four UI modules. The integrator preserved them in commit bb54c99, merged both branches, and completed HTML, CSS, UI checks, and boundary repairs after the user supplied the handoff. The shared CONTRACT.md remained unchanged.
+
 ## Integration order
 
 1. Implement comparison and interface independently against the frozen contract.

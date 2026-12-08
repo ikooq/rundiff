@@ -2,7 +2,9 @@
 
 Compare two GitHub Actions runs and see which jobs and steps got slower.
 
-**v0.1.0 is being integrated.** See [validation](docs/VALIDATION.md) for completed checks and remaining release work. RunDiff is a working name.
+Browser-native JavaScript. No backend, API keys, or installation to try the demo. RunDiff is a working name.
+
+![RunDiff showing paired job and step timings](docs/images/comparison.png)
 
 ## What it does
 

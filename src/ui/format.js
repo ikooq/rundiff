@@ -108,7 +108,7 @@ export function laneScale(baselineMs, candidateMs) {
   const max = Math.max(...known);
   const width = (value) => {
     if (!isDuration(value)) return null;
-    if (max === 0) return 100;
+    if (max === 0) return 0;
     return (value / max) * 100;
   };
   return { baseline: width(baselineMs), candidate: width(candidateMs) };

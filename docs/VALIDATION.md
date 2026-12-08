@@ -1,12 +1,32 @@
 # v0.1.0 validation record
 
-Validation is in progress. This file records observed results, not a release claim.
+Local v0.1.0 verification completed on 2026-12-08. Remote CI is checked separately after publication. These are observed results, not guarantees for every workflow.
 
 ## Deterministic checks
 
-- Integration-stage `npm test`: 30 tests passed after merging comparison core and applying review fixes.
+- `npm run check`: 22 JavaScript files passed syntax checking.
+- `npm test`: 33 tests passed, 0 failed, 0 skipped.
+- `npm run build`: static site built successfully. The built output was served with `node scripts/serve.js --dist` and tested in Chromium.
 - Coverage includes wall time vs parallel jobs, renamed/reordered steps, duplicate names, unknown/zero timings, schema boundaries, pagination, explicit attempts, malformed API responses, HTTP errors, import size and JSON errors, HTML escaping, and static-server path restrictions.
-- Remaining release checks: integrate the UI branch, verify the full app in a browser, build the static site, and verify remote CI.
+- Additional UI helper checks cover stable non-mutating sorts, unknown timings, zero-width zero-duration bars, and prototype-shaped status strings.
+
+## Browser checks
+
+Chromium via Playwright CLI 0.1.25, desktop 1360×1100 and mobile 390×844:
+
+- Demo displays four job rows and correct elapsed/step deltas.
+- Arrow Right and Escape expand/collapse steps; Arrow Down focuses the next job.
+- Sorting by name works; selecting source order restores the input order.
+- Export downloads `rundiff-report.html`; downloaded source contains no scripts or external resources.
+- Two committed JSON examples import successfully through file inputs.
+- Malformed JSON shows an actionable error and disables stale-result export.
+- An imported `<img src=x onerror=alert(1)>` job name remains text and creates no image element.
+- Demo works with the browser context offline after page load.
+- Mobile has no page-level horizontal overflow; step expansion remains usable.
+- The null-warning placeholder bug was found and fixed during the first screenshot review.
+- Real `actions/runner` run 47853886128 attempts 1 and 2 loaded in the browser: eight jobs, −11 seconds, partial-rerun warning visible.
+- Browser smoke collected no application page exceptions. App console had zero messages in the checked session.
+- Screenshots were visually inspected and committed in `docs/images/`.
 
 ## Live GitHub pair
 
