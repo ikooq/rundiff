@@ -1,0 +1,115 @@
+/** Duration display. Null, non-finite, and negative values stay unknown; zero stays zero. */
+
+function isDuration(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+export function formatDuration(ms) {
+  if (!isDuration(ms)) return "Unknown";
+  if (ms === 0) return "0 ms";
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 10000) {
+    const rounded = Math.round((ms / 1000) * 10) / 10;
+    const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    return `${text} s`;
+  }
+
+  const total = Math.round(ms / 1000);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const parts = [];
+  if (hours) parts.push(`${hours} h`);
+  if (minutes) parts.push(`${minutes} m`);
+  if (seconds) parts.push(`${seconds} s`);
+  return parts.join(" ") || "0 s";
+}
+
+export function formatSignedDuration(ms) {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return "Unknown";
+  if (ms === 0) return "0 ms";
+  const sign = ms > 0 ? "+" : "−";
+  return `${sign}${formatDuration(Math.abs(ms))}`;
+}
+
+export function formatPercent(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "Unknown";
+  if (value === 0) return "0%";
+  const sign = value > 0 ? "+" : "−";
+  const abs = Math.abs(value);
+  const rounded = abs >= 100 ? Math.round(abs) : Math.round(abs * 10) / 10;
+  if (rounded === 0) return `${sign}<0.1%`;
+  const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return `${sign}${text}%`;
+}
+
+export function describeDelta(deltaMs, deltaPercent) {
+  if (typeof deltaMs !== "number" || !Number.isFinite(deltaMs)) {
+    return { text: "Time change unknown", tone: "unknown", mark: "?" };
+  }
+  if (deltaMs === 0) return { text: "Same duration", tone: "same", mark: "=" };
+  const slower = deltaMs > 0;
+  const percent = formatPercent(deltaPercent);
+  const percentText = percent === "Unknown" ? "" : `, ${percent}`;
+  return {
+    text: `${formatSignedDuration(deltaMs)} ${slower ? "slower" : "faster"}${percentText}`,
+    tone: slower ? "slower" : "faster",
+    mark: slower ? "▲" : "▼",
+  };
+}
+
+export function summarizeChange(summary) {
+  const baseline = formatDuration(summary?.baselineDurationMs);
+  const candidate = formatDuration(summary?.candidateDurationMs);
+  const deltaMs = summary?.deltaMs;
+  if (typeof deltaMs !== "number" || !Number.isFinite(deltaMs)) {
+    return {
+      baseline,
+      candidate,
+      change: "Unknown",
+      qualifier: "Unknown",
+      percent: null,
+      sentence: "Wall-clock change is unknown.",
+      tone: "unknown",
+      mark: "?",
+    };
+  }
+  if (deltaMs === 0) {
+    return {
+      baseline,
+      candidate,
+      change: "0 ms",
+      qualifier: "Same duration",
+      percent: "0%",
+      sentence: "Wall-clock duration is the same.",
+      tone: "same",
+      mark: "=",
+    };
+  }
+  const slower = deltaMs > 0;
+  const percent = formatPercent(summary?.deltaPercent);
+  const percentText = percent === "Unknown" ? "" : ` (${percent})`;
+  return {
+    baseline,
+    candidate,
+    change: formatSignedDuration(deltaMs),
+    qualifier: slower ? "Slower" : "Faster",
+    percent: percent === "Unknown" ? null : percent,
+    sentence: `The candidate run is ${formatDuration(Math.abs(deltaMs))} ${slower ? "slower" : "faster"}${percentText}.`,
+    tone: slower ? "slower" : "faster",
+    mark: slower ? "▲" : "▼",
+  };
+}
+
+/** Widths are percentages of the longer known duration in the same row. */
+export function laneScale(baselineMs, candidateMs) {
+  const known = [baselineMs, candidateMs].filter(isDuration);
+  if (known.length === 0) return { baseline: null, candidate: null };
+  const max = Math.max(...known);
+  const width = (value) => {
+    if (!isDuration(value)) return null;
+    if (max === 0) return 100;
+    return (value / max) * 100;
+  };
+  return { baseline: width(baselineMs), candidate: width(candidateMs) };
+}
