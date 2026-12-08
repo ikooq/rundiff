@@ -1,8 +1,8 @@
 # RunDiff release and launch materials
 
-## v0.3.0 candidate
+## v0.3.0
 
-The next release adds a one-URL path: find the previous successful run of the same workflow and branch, compare the selected attempts, then share the resolved pair. Search scans at most 300 successful runs and reports when that bound or the anonymous API limit prevents a result. The candidate must pass public browser and CI checks before tagging. No community posts have been sent.
+This release adds a one-URL path: find the previous successful run of the same workflow and branch, compare the selected attempts, then share the resolved pair. Search scans at most 300 successful runs and reports when that bound or the anonymous API limit prevents a result. The implementation follows [GitHub's workflow-run REST endpoints](https://docs.github.com/en/rest/actions/workflow-runs). [Checks](https://github.com/ikooq/rundiff/actions/runs/48077371289) and [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48077371115) passed on the integration commit. Public browser and live API evidence is in [VALIDATION.md](VALIDATION.md). No community posts have been sent.
 
 ## v0.2.0
 

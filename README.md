@@ -45,6 +45,8 @@ Choose **Previous successful run**, paste the candidate URL, then choose **Find 
 
 For a real example, use `https://github.com/ikooq/rundiff/actions/runs/48073941369`. The previous successful run on `main` for that workflow is `48073243238`. GitHub API quotas can prevent a fresh anonymous comparison until they reset.
 
+![RunDiff comparing a run with the previous successful run](docs/images/previous.png)
+
 ## Share a comparison
 
 Enter two public GitHub Actions run URLs, then choose **Copy share link**. The link opens RunDiff with those URLs filled in. It does not start a GitHub API request; the visitor chooses **Compare runs** to fetch and compare them. Clipboard access requires a secure context and browser permission. If the browser blocks it, RunDiff displays the link for manual copying.
@@ -76,6 +78,7 @@ Export produces a standalone HTML report with job and step timing, outcomes, and
 - Unknown timing stays unknown. A genuine zero duration remains zero; percentages are unavailable when the baseline is zero.
 - Run elapsed time is measured from `run_started_at` to the latest known non-skipped job completion. It never sums parallel job times or uses mutable `updated_at` as completion time.
 - Added/removed means presence in the selected attempts. A partial rerun can omit jobs whose earlier outputs were reused; it does not establish a workflow definition change. Reruns show a warning.
+- Previous-success search uses the candidate's workflow ID and branch. It chooses the greatest run number below the candidate among up to 300 successful listings; if more results exist, it reports the search limit instead of guessing.
 
 ## Privacy and limits
 
