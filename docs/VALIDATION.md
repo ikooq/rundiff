@@ -1,6 +1,6 @@
 # v0.1.0 validation record
 
-Local v0.1.0 verification completed on 2026-12-08. Remote CI is checked separately after publication. These are observed results, not guarantees for every workflow.
+Local and remote v0.1.0 verification completed on 2026-12-08. These are observed results, not guarantees for every workflow.
 
 ## Deterministic checks
 
@@ -27,6 +27,12 @@ Chromium via Playwright CLI 0.1.25, desktop 1360×1100 and mobile 390×844:
 - Real `actions/runner` run 47853886128 attempts 1 and 2 loaded in the browser: eight jobs, −11 seconds, partial-rerun warning visible.
 - Browser smoke collected no application page exceptions. App console had zero messages in the checked session.
 - Screenshots were visually inspected and committed in `docs/images/`.
+
+## Remote CI
+
+[GitHub Actions run 48034918277](https://github.com/ikooq/rundiff/actions/runs/48034918277) passed on Ubuntu for implementation commit `910da9e2b71e34508e2705f8a50253f982102585`. Syntax checks, all 33 tests, and the static build completed successfully using the pinned official actions and Node 22.
+
+The local working tree has no application dependencies. A public demo deployment is not enabled; publishing instructions and launch drafts are in RELEASE.md.
 
 ## Live GitHub pair
 
