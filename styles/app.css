@@ -213,6 +213,24 @@ input:disabled {
   border-color: var(--ink);
 }
 
+.markdown-fallback {
+  margin-top: 0.75rem;
+}
+
+.markdown-fallback-text {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.35rem;
+  padding: 0.65rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  resize: vertical;
+}
+
 .actions {
   display:flex;
   align-items:center;
