@@ -44,6 +44,8 @@ Enter two public GitHub Actions run URLs, then choose **Copy share link**. The l
 
 Share links contain only the two normalized run URLs in `baseline` and `candidate` query parameters. They do not contain snapshots, comparison results, or credentials. The repository names and run IDs are visible in the link, browser history, and any place you paste it, so share only public runs you are comfortable disclosing. Invalid or unsupported parameters are ignored with a message. Links use the current site path, including `/rundiff/` on GitHub Pages.
 
+Try a [pre-filled public rerun comparison](https://ikooq.github.io/rundiff/?baseline=https%3A%2F%2Fgithub.com%2Factions%2Frunner%2Factions%2Fruns%2F47853886128%2Fattempts%2F1&candidate=https%3A%2F%2Fgithub.com%2Factions%2Frunner%2Factions%2Fruns%2F47853886128%2Fattempts%2F2), then choose **Compare runs**. Rerun attempts may contain only selected jobs.
+
 ## Local snapshots and reports
 
 Import two RunDiff JSON snapshots to compare them locally. Each file must use `schemaVersion: 1` and be at most 10 MiB. Generic GitHub API responses are not the snapshot format.

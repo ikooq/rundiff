@@ -1,6 +1,6 @@
 # Launch drafts
 
-These are drafts for the project owner to review and post personally after the sharing feature is verified on the public demo. No community messages have been sent. Check each community's current rules and replace first-person wording with the author's own account.
+These are drafts for the project owner to review and post personally. The sharing feature was verified on the public demo, but no community messages have been sent. Check each community's current rules and replace first-person wording with the author's own account.
 
 ## Technical article draft
 
@@ -16,12 +16,12 @@ Matching is deliberately conservative. Jobs and steps are paired by exact unique
 
 RunDiff has no backend, account, analytics, or token storage. Public run data comes from GitHub's API directly to the browser, subject to anonymous rate limits. You can also import two RunDiff JSON snapshots locally and export a standalone HTML report. That report can contain run names and metadata, so review it before sharing.
 
-The next release adds a link that preloads the two public run URLs into the form. Opening the link does not fetch run data until the visitor explicitly starts the comparison. The link carries only those two URLs, not snapshots, reports, or credentials. This paragraph must be rechecked against the released implementation before posting.
+The current release adds a link that preloads the two public run URLs into the form. Opening the link does not fetch run data until the visitor explicitly starts the comparison. The link carries only those two URLs, not snapshots, reports, or credentials. A [pre-filled public rerun example](https://ikooq.github.io/rundiff/?baseline=https%3A%2F%2Fgithub.com%2Factions%2Frunner%2Factions%2Fruns%2F47853886128%2Fattempts%2F1&candidate=https%3A%2F%2Fgithub.com%2Factions%2Frunner%2Factions%2Fruns%2F47853886128%2Fattempts%2F2) illustrates the flow.
 
 If you investigate slow CI, I would value concrete examples where matching by name is insufficient, especially matrix jobs or partial reruns. The [source and issue templates](https://github.com/ikooq/rundiff) are open for feedback.
 
 ## Short post draft
 
-I built [RunDiff](https://ikooq.github.io/rundiff/) to compare two public GitHub Actions runs in the browser. It lines up jobs and steps, keeps unknown timings unknown, and warns when a rerun may contain only some jobs. The synthetic example works without API requests. The next release also lets you share a link that fills in the two run URLs, with the actual comparison still started by the visitor. What detail would help you investigate a slow workflow? [Source](https://github.com/ikooq/rundiff)
+I built [RunDiff](https://ikooq.github.io/rundiff/) to compare two public GitHub Actions runs in the browser. It lines up jobs and steps, keeps unknown timings unknown, and warns when a rerun may contain only some jobs. The synthetic example works without API requests. You can also share a link that fills in the two run URLs, with the actual comparison still started by the visitor. What detail would help you investigate a slow workflow? [Source](https://github.com/ikooq/rundiff)
 
-Verify the sharing sentence and the linked demo before using this draft. Post only where the topic fits and the community permits project posts; do not request votes or stars.
+Review the wording before using this draft. Post only where the topic fits and the community permits project posts; do not request votes or stars.
