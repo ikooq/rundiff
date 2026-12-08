@@ -211,6 +211,7 @@ export function mountApp(root, callbacks = {}) {
   const onDemo = typeof callbacks.onDemo === "function" ? callbacks.onDemo : null;
   const onImport = typeof callbacks.onImport === "function" ? callbacks.onImport : null;
   const onExport = typeof callbacks.onExport === "function" ? callbacks.onExport : null;
+  const onCopyMarkdown = typeof callbacks.onCopyMarkdown === "function" ? callbacks.onCopyMarkdown : null;
   const controller = new AbortController();
   const listen = (node, type, fn) => node.addEventListener(type, fn, { signal: controller.signal });
 
@@ -279,6 +280,22 @@ export function mountApp(root, callbacks = {}) {
     disabled: true,
     attrs: { "aria-describedby": `${uid}-export-hint` },
   });
+  const markdownButton = h("button", {
+    className: "secondary",
+    type: "button",
+    text: "Copy Markdown summary",
+    disabled: true,
+  });
+  const markdownFallbackText = h("textarea", {
+    id: `${uid}-markdown-fallback`,
+    className: "markdown-fallback-text",
+    attrs: { readonly: true, rows: "6", "aria-label": "Markdown summary for manual copy" },
+  });
+  const markdownFallback = h("div", { className: "markdown-fallback" }, [
+    h("label", { attrs: { for: markdownFallbackText.id }, text: "Markdown summary (copy manually)" }),
+    markdownFallbackText,
+  ]);
+  markdownFallback.hidden = true;
   const shareButton = h("button", {
     className: "secondary",
     type: "button",
@@ -327,8 +344,9 @@ export function mountApp(root, callbacks = {}) {
           candidateUrl,
         ]),
       ]),
-      h("div", { className: "actions" }, [compareButton, demoButton, shareButton, exportButton]),
+      h("div", { className: "actions" }, [compareButton, demoButton, shareButton, markdownButton, exportButton]),
       exportHint,
+      markdownFallback,
       h("details", { className: "import-panel" }, [
         h("summary", { text: "Compare local JSON files" }),
         h("div", { className: "pair" }, [
@@ -377,6 +395,11 @@ export function mountApp(root, callbacks = {}) {
     candidateFileName.textContent = fileCaption(selectedFile(candidateFile));
   }
 
+  function clearMarkdownFallback() {
+    markdownFallbackText.value = "";
+    markdownFallback.hidden = true;
+  }
+
   function syncActions() {
     const busy = state.loading;
     const isPrevious = state.mode === "previous";
@@ -398,6 +421,7 @@ export function mountApp(root, callbacks = {}) {
       typeof window !== "undefined" &&
       buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value) !== null;
     shareButton.disabled = busy || isPrevious || !canShare;
+    markdownButton.disabled = busy || !state.comparison;
     exportButton.disabled = busy || !state.comparison;
     exportHint.textContent = state.comparison
       ? "Export uses the comparison currently on screen."
@@ -754,6 +778,36 @@ export function mountApp(root, callbacks = {}) {
     onExport?.();
   });
 
+  listen(markdownButton, "click", async () => {
+    if (state.destroyed || state.loading || !state.comparison) return;
+    let markdown = "";
+    try {
+      markdown = onCopyMarkdown ? String(onCopyMarkdown() ?? "") : "";
+    } catch (error) {
+      clearMarkdownFallback();
+      setFormStatus(error instanceof Error ? error.message : "Could not generate Markdown summary.");
+      return;
+    }
+    if (!markdown) {
+      clearMarkdownFallback();
+      setFormStatus("Markdown summary is unavailable.");
+      return;
+    }
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(markdown);
+        clearMarkdownFallback();
+        setFormStatus("Markdown summary copied to clipboard.");
+        return;
+      }
+    } catch {
+      // Fall back to manual copy textarea below.
+    }
+    markdownFallbackText.value = markdown;
+    markdownFallback.hidden = false;
+    setFormStatus("Clipboard unavailable. Copy the Markdown summary below manually.");
+  });
+
   listen(shareButton, "click", async () => {
     if (state.destroyed || state.loading || typeof window === "undefined") return;
     const shareUrl = buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value);
@@ -853,15 +907,18 @@ export function mountApp(root, callbacks = {}) {
     setLoading(isLoading) {
       if (state.destroyed) return;
       state.loading = isLoading === true;
+      if (state.loading) clearMarkdownFallback();
       syncActions();
     },
     setError(message) {
       if (state.destroyed) return;
+      clearMarkdownFallback();
       showError(message);
     },
     setResult(comparison) {
       if (state.destroyed) return;
       state.comparison = comparison && typeof comparison === "object" ? comparison : null;
+      clearMarkdownFallback();
       state.expanded.clear();
       renderResults();
       syncActions();
