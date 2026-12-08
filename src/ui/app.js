@@ -619,6 +619,10 @@ export function mountApp(root, callbacks = {}) {
     const check = validateUrls(baselineUrl.value, candidateUrl.value);
     if (!check.ok) {
       setFormStatus(check.message, check.invalid);
+      state.comparison = null;
+      state.expanded.clear();
+      renderResults();
+      syncActions();
       return;
     }
     setFormStatus("");
