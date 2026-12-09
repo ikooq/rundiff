@@ -1,5 +1,21 @@
 # Launch drafts
 
+## v0.6 technical walkthrough draft
+
+**Title:** Is this GitHub Actions run actually unusual?
+
+A single slow run can be misleading. I added a history view to RunDiff so you can paste one public GitHub Actions run URL and compare its elapsed time with up to five earlier successes of the same workflow and branch. The page reports a median, a range, how many runs had usable timing, and job-level coverage. It does not call the observed difference a regression or infer its cause.
+
+For example, [this public RunDiff CI run](https://github.com/ikooq/rundiff/actions/runs/48256689554) took 14 seconds. Its five earlier first-attempt successes on `main` had an elapsed-time median of 18 seconds. The exact run links and a larger 306-job matrix example are in the [case notes](CASES.md). You can explore a larger synthetic difference using **Try history example** in the [browser demo](https://ikooq.github.io/rundiff/), with no GitHub API request.
+
+The implementation searches by workflow ID and branch, chooses earlier runs by run number rather than assuming API response order, and excludes rerun attempts from the baseline because a rerun may contain only selected jobs. It uses completed run wall time, not the sum of parallel jobs. Missing timing is excluded and shown as missing. Anonymous API access is limited, so the history view can hit a quota sooner than a two-run comparison. Source, tests, and limitations: [RunDiff repository](https://github.com/ikooq/rundiff).
+
+## v0.6 short post draft
+
+I added a one-URL history view to [RunDiff](https://ikooq.github.io/rundiff/): compare a public GitHub Actions run with the median and range of up to five earlier successful runs on the same branch. It shows which jobs have comparable timing and warns about reruns or missing data. The offline example works without API access. [Here are four reproducible public cases](CASES.md). If you investigate slow CI, what context would make this view more useful?
+
+These are drafts only. Check the destination's current rules and the accuracy of the live demo before publishing. Do not ask for votes or stars.
+
 These are drafts for the project owner to review and post personally. The sharing feature was verified on the public demo, but no community messages have been sent. Check each community's current rules and replace first-person wording with the author's own account.
 
 ## Technical article draft

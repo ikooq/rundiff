@@ -1,5 +1,13 @@
 # RunDiff validation record
 
+## v0.6.0 history baseline — 2026-12-09
+
+- `npm run check` passed for 36 JavaScript files, `npm test` passed 63/63 tests, and `npm run build` produced the static `dist/` site locally. Tests cover unordered and paginated success listings, first-attempt exclusions, bounded search, malformed responses, median/range math, zero and unknown timing, ambiguous jobs, duplicate baselines, and the UI callback path.
+- Chrome opened the local app at `http://127.0.0.1:4173/`. **Compare with history → Try history example** showed five timed baselines, a 4:20 median, an 8:00 candidate, a +3:40 observed change, job coverage and sample links. The new first-screen **Try five-run history** button opened the same view; **Open replay example** remained available. The updated first screen was visually inspected at desktop width and in Chrome's 396 px responsive mode, where the two actions stacked and the history cards remained readable.
+- In Chrome, the real public [RunDiff CI candidate 48256689554](https://github.com/ikooq/rundiff/actions/runs/48256689554) found five earlier first-attempt successes on `main` through direct anonymous API requests. The UI showed 5/5 timed baselines, an 18 s median, a 14 s candidate, −4 s (−22.2%), and one `test` job with 5/5 coverage. Entering an unsupported host after that result produced a validation message and cleared the prior result.
+- Anonymous CLI smoke checks on the same day confirmed the small pair (9 s → 8 s), the 306-job matrix pair (211 s → 268 s), and the rerun pair (186 s → 175 s with partial-rerun and unknown-step warnings). The first matrix request encountered HTTP 504; a second attempt succeeded. Exact run links are in [CASES.md](CASES.md).
+- CI, public Pages deployment, and a browser check of the published revision must be recorded here after release. The local browser checks do not establish that the hosted version has updated.
+
 ## v0.5.0 Run replay
 
 - `npm run check`, `npm test`, and `npm run build` pass locally: 32 JavaScript files syntax checked and 55 tests passed. Tests cover common-scale alignment, half-open step intervals, zero and unknown timing, hidden jobs, incomplete runs, and the bounded number of visible tracks.

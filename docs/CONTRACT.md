@@ -109,6 +109,12 @@ The original comparison and RunSnapshot contracts above remain unchanged. The UI
 
 The UI additionally accepts a synchronous `onCopyMarkdown()` callback. Integration returns the current comparison's bounded Markdown summary. UI invokes it only while a result is present, then copies the returned string or exposes the same string in a readonly text field when clipboard access fails. UI never interprets the returned Markdown as HTML. The RunSnapshot and comparison contracts above remain unchanged.
 
+## v0.6 history extension
+
+The UI additionally accepts `onCompareHistory({ candidateUrl })` and `onHistoryDemo()`. Integration discovers up to five earlier completed, successful first attempts of the candidate's workflow and branch, loads their RunSnapshots, and passes `analyzeHistory(candidate, baselines, { branch, excludedReruns })` to `setHistoryResult(history)`. History and two-run results are mutually exclusive in the UI. The existing RunSnapshot and `compareRuns` contracts remain unchanged.
+
+The history result contains `sampleRuns` with pinned URLs, `discoveredCount`, `sampleCount` with known elapsed timing, baseline median/min/max elapsed milliseconds, candidate duration and signed delta, at most one job summary per unique candidate job name, and warnings. A job summary records its timed-baseline `coverage`; duplicate candidate names remain ambiguous. Missing durations are `null`, and a zero baseline produces no percentage. Only first-attempt successful baselines enter the sample; a candidate rerun is warned as potentially partial. History compares observed durations and makes no causal or statistical-significance claim.
+
 ## HTML shell
 
-index.html links styles/app.css, contains `<main id="app"></main>`, and loads `/src/main.js` as a module. src/main.js is owned by integration and may not exist while the UI branch is in development. Do not commit a replacement main.js. Expose UI smoke-test fixtures only inside owned test paths.
+index.html links `./styles/app.css`, contains `<main id="app"></main>`, and loads `./src/main.js` as a module. Relative paths support the GitHub Pages `/rundiff/` project path.

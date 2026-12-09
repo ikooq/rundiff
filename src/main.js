@@ -1,9 +1,10 @@
 import { compareRuns } from './core/compare.js';
+import { analyzeHistory } from './core/history.js';
 import { mountApp } from './ui/app.js';
 import { fetchRun } from './github/client.js';
-import { findPreviousSuccessfulRun } from './github/previous.js';
+import { findHistoricalSuccessfulRuns, findPreviousSuccessfulRun } from './github/previous.js';
 import { importSnapshot } from './github/snapshot.js';
-import { createDemo } from './samples/demo.js';
+import { createDemo, createHistoryDemo } from './samples/demo.js';
 import { renderReport, downloadFile } from './io/report.js';
 import { renderMarkdownSummary } from './io/markdown.js';
 
@@ -37,6 +38,29 @@ async function compare(load) {
   }
 }
 
+async function compareHistory(load) {
+  const currentRequest = ++requestNumber;
+  activeController?.abort();
+  const controller = new AbortController();
+  activeController = controller;
+  result = null;
+  ui.setError(null);
+  ui.setHistoryResult(null);
+  ui.setLoading(true);
+  try {
+    const { candidate, baselines, branch, excludedReruns } = await load(controller.signal);
+    if (currentRequest !== requestNumber) return;
+    ui.setHistoryResult(analyzeHistory(candidate, baselines, { branch, excludedReruns }));
+  } catch (error) {
+    if (currentRequest === requestNumber) {
+      controller.abort();
+      ui.setError(error instanceof Error ? error.message : 'Could not analyze run history.');
+    }
+  } finally {
+    if (currentRequest === requestNumber) ui.setLoading(false);
+  }
+}
+
 const ui = mountApp(document.querySelector('#app'), {
   onCompare: ({ baselineUrl, candidateUrl }) => compare(signal => Promise.all([
     fetchRun(baselineUrl, { signal }), fetchRun(candidateUrl, { signal })
@@ -49,6 +73,14 @@ const ui = mountApp(document.querySelector('#app'), {
     ]);
     return [...snapshots, resolvedUrls];
   }),
+  onCompareHistory: ({ candidateUrl }) => compareHistory(async signal => {
+    const found = await findHistoricalSuccessfulRuns(candidateUrl, { signal });
+    const candidate = await fetchRun(found.candidateUrl, { signal });
+    const baselines = [];
+    for (const url of found.baselineUrls) baselines.push(await fetchRun(url, { signal }));
+    return { ...found, candidate, baselines };
+  }),
+  onHistoryDemo: () => compareHistory(() => createHistoryDemo()),
   onDemo: () => compare(() => {
     const { baseline, candidate } = createDemo();
     return [baseline, candidate];

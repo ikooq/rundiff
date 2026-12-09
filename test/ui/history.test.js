@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mountApp } from '../../src/ui/app.js';
+import { createHistoryDemo } from '../../src/samples/demo.js';
+import { analyzeHistory } from '../../src/core/history.js';
+
+function element(tag) {
+  const attributes = new Map();
+  const classes = new Set();
+  const listeners = new Map();
+  const node = {
+    tagName: tag.toUpperCase(), id: '', type: '', value: '', textContent: '',
+    disabled: false, hidden: false, children: [], style: {},
+    classList: {
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      contains: (name) => classes.has(name),
+      toggle: (name, force) => force ? classes.add(name) : classes.delete(name),
+    },
+    set className(value) { classes.clear(); value.split(/\s+/).filter(Boolean).forEach((name) => classes.add(name)); },
+    get className() { return [...classes].join(' '); },
+    setAttribute: (name, value) => attributes.set(name, String(value)),
+    getAttribute: (name) => attributes.get(name) ?? null,
+    removeAttribute: (name) => attributes.delete(name),
+    append: (...items) => items.forEach((item) => { if (item && typeof item === 'object') node.children.push(item); }),
+    replaceChildren: (...items) => { node.children = []; node.append(...items); },
+    addEventListener: (name, callback) => {
+      if (!listeners.has(name)) listeners.set(name, []);
+      listeners.get(name).push(callback);
+    },
+    dispatchEvent: (event) => (listeners.get(event.type) ?? []).forEach((callback) => callback(event)),
+    click: () => node.dispatchEvent({ type: 'click', target: node, preventDefault() {} }),
+    querySelector: () => null,
+    focus: () => {},
+  };
+  return node;
+}
+
+function find(root, predicate, output = []) {
+  if (predicate(root)) output.push(root);
+  for (const child of root.children ?? []) find(child, predicate, output);
+  return output;
+}
+
+test('history mode validates one URL, routes callbacks, shows sample, and clears stale actions', () => {
+  const oldDocument = globalThis.document;
+  globalThis.document = { createElement: element, createTextNode: (text) => ({ textContent: text }) };
+  try {
+    const root = element('main');
+    const calls = [];
+    const ui = mountApp(root, {
+      onCompareHistory: (value) => calls.push(['live', value]),
+      onHistoryDemo: () => calls.push(['demo']),
+    });
+    const button = (name) => find(root, (node) => node.tagName === 'BUTTON' && node.textContent === name)[0];
+    const candidate = find(root, (node) => node.tagName === 'INPUT' && node.type === 'url')[1];
+    const form = find(root, (node) => node.tagName === 'FORM')[0];
+    button('Compare with history').click();
+    assert.equal(button('Compare with history').getAttribute('aria-pressed'), 'true');
+    assert.equal(button('Compare two runs').getAttribute('aria-pressed'), 'false');
+    assert.equal(button('Analyze history').type, 'submit');
+    form.dispatchEvent({ type: 'submit', submitter: button('Analyze history'), preventDefault() {} });
+    assert.equal(calls.length, 0);
+    candidate.value = 'https://github.com/owner/repo/actions/runs/123';
+    form.dispatchEvent({ type: 'submit', submitter: button('Analyze history'), preventDefault() {} });
+    assert.deepEqual(calls[0], ['live', { candidateUrl: candidate.value }]);
+    button('Try history example').click();
+    assert.deepEqual(calls[1], ['demo']);
+    const demo = createHistoryDemo();
+    ui.setHistoryResult(analyzeHistory(demo.candidate, demo.baselines, { branch: demo.branch }));
+    assert.equal(find(root, (node) => node.textContent === 'History baseline').length, 1);
+    const hostile = createHistoryDemo();
+    hostile.candidate.jobs[0].name = '<img src=x onerror=alert(1)>';
+    ui.setHistoryResult(analyzeHistory(hostile.candidate, hostile.baselines, { branch: '<script>' }));
+    assert.equal(find(root, (node) => node.textContent === '<img src=x onerror=alert(1)>').length, 1);
+    assert.equal(find(root, (node) => node.tagName === 'IMG').length, 0);
+    assert.equal(button('Export report').disabled, true);
+    assert.equal(button('Copy Markdown summary').disabled, true);
+    button('Compare two runs').click();
+    assert.equal(find(root, (node) => node.textContent === 'History baseline').length, 0);
+    button('Try five-run history').click();
+    assert.deepEqual(calls.at(-1), ['demo']);
+    assert.equal(button('Compare with history').getAttribute('aria-pressed'), 'true');
+    ui.destroy();
+  } finally {
+    globalThis.document = oldDocument;
+  }
+});

@@ -180,6 +180,25 @@ button.primary:hover:not(:disabled) {
   background:#a6f5df;
   border-color:#a6f5df
 }
+.mast-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 12px;
+  margin-top:22px
+}
+.mast-actions button.mast-demo {
+  margin-top:0
+}
+.mast button.mast-demo.secondary {
+  color:var(--night-text);
+  background:transparent;
+  border-color:var(--night-rule)
+}
+.mast button.mast-demo.secondary:hover:not(:disabled) {
+  background:var(--night-panel);
+  border-color:var(--night-muted)
+}
 .mast-preview {
   --preview-baseline-finish:51.67%;
   min-width:0;
@@ -1268,5 +1287,109 @@ input[type=file]::file-selector-button {
   }
   .badge {
     border:1px solid CanvasText
+  }
+}
+
+.history-results {
+  margin-block:24px 40px;
+  min-width:0
+}
+.history-intro {
+  display:flex;
+  justify-content:space-between;
+  align-items:end;
+  gap:16px 32px;
+  padding:26px 30px;
+  border-radius:12px 12px 0 0;
+  color:var(--night-text);
+  background:var(--midnight)
+}
+.history-intro h2 {
+  color:var(--night-text);
+  font-size:clamp(26px,3vw,38px);
+  line-height:1.1;
+  margin:0
+}
+.history-intro p {
+  color:var(--night-muted);
+  max-width:56ch;
+  margin:0
+}
+.history-results>.figures {
+  margin-top:0;
+  border:1px solid var(--rule);
+  border-top:0;
+  border-radius:0 0 12px 12px;
+  overflow:hidden
+}
+.history-results>.figures .figure {
+  min-width:0
+}
+.history-spread {
+  font-weight:650;
+  margin:20px 0 8px
+}
+.history-results h3 {
+  font-size:18px;
+  margin:32px 0 8px
+}
+.history-warnings {
+  border-left:4px solid var(--slower);
+  background:#fff5e9;
+  padding:14px 20px;
+  margin-top:20px
+}
+.history-warnings h3 {
+  margin:0 0 4px
+}
+.history-warnings ul {
+  margin:0;
+  padding-left:22px
+}
+.history-jobs {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  list-style:none;
+  padding:0;
+  margin:18px 0 0
+}
+.history-job {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+  border:1px solid var(--rule);
+  background:var(--surface);
+  border-radius:8px;
+  padding:13px 16px;
+  overflow-wrap:anywhere
+}
+.history-job-name {
+  font-family:var(--mono);
+  font-size:13px
+}
+.history-job-values {
+  color:var(--muted);
+  font-size:13px;
+  font-variant-numeric:tabular-nums
+}
+.history-samples {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 20px;
+  padding-left:20px;
+  overflow-wrap:anywhere
+}
+@media(max-width:760px) {
+  .history-intro {
+    display:block;
+    padding:22px 20px
+  }
+  .history-intro p {
+    margin-top:10px
+  }
+  .history-jobs {
+    grid-template-columns:minmax(0,1fr)
   }
 }

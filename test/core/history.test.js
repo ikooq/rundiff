@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyzeHistory } from '../../src/core/history.js';
+import { createDemo } from '../../src/samples/demo.js';
+
+const at = (seconds) => new Date(Date.UTC(2026, 0, 15, 12, 0, seconds)).toISOString();
+
+function fixture(durations = [248, 256, 260, 268, 280]) {
+  const { baseline, candidate } = createDemo();
+  const baselines = durations.map((seconds, index) => {
+    const run = structuredClone(baseline);
+    run.runId = 201 + index;
+    run.url = `https://github.com/example/rundiff-demo/actions/runs/${run.runId}`;
+    run.completedAt = at(seconds);
+    run.jobs[0].completedAt = at(seconds);
+    run.jobs[0].steps.at(-1).completedAt = at(seconds - 3);
+    return run;
+  });
+  return { candidate, baselines };
+}
+
+test('five-run median, spread, candidate delta and job coverage are deterministic', () => {
+  const { candidate, baselines } = fixture();
+  const result = analyzeHistory(candidate, baselines, { branch: 'main' });
+  assert.deepEqual([result.sampleCount, result.baselineMinMs, result.baselineMedianMs, result.baselineMaxMs],
+    [5, 248000, 260000, 280000]);
+  assert.equal(result.candidateDurationMs, 480000);
+  assert.equal(result.deltaMs, 220000);
+  assert.equal(result.branch, 'main');
+  const testJob = result.jobs.find((job) => job.name === 'test (ubuntu, Node 22)');
+  assert.deepEqual([testJob.coverage, testJob.baselineMedianMs, testJob.deltaMs], [5, 260000, 220000]);
+  assert.equal(result.jobs.find((job) => job.name === 'typecheck').coverage, 0);
+  assert.deepEqual(result.jobs.map((job) => job.name),
+    ['test (ubuntu, Node 22)', 'lint', 'typecheck']);
+  assert.deepEqual(analyzeHistory(candidate, baselines).jobs, analyzeHistory(candidate, baselines).jobs);
+});
+
+test('even sample median, missing run timing, zero baseline and rerun warnings stay explicit', () => {
+  const { candidate, baselines } = fixture([0, 10, 20]);
+  baselines[0].jobs[0].completedAt = at(0);
+  baselines[1].completedAt = null;
+  baselines[2].completedAt = at(20);
+  candidate.attempt = 2;
+  const result = analyzeHistory(candidate, baselines, { excludedReruns: 2 });
+  assert.equal(result.sampleCount, 2);
+  assert.equal(result.baselineMedianMs, 10000);
+  assert.match(result.warnings.join(' '), /rerun|unknown elapsed|Fewer than three/);
+  baselines[2].completedAt = null;
+  const one = analyzeHistory(candidate, baselines);
+  assert.equal(one.baselineMedianMs, 0);
+  assert.equal(one.deltaPercent, null);
+});
+
+test('rejects malformed, partial, foreign or uncompleted history inputs', () => {
+  const { candidate, baselines } = fixture();
+  assert.throws(() => analyzeHistory(candidate, []), /between one and five/);
+  assert.throws(() => analyzeHistory({ ...candidate, status: 'in_progress' }, baselines), /completed candidate/);
+  for (const change of [
+    { attempt: 2 }, { status: 'in_progress' }, { conclusion: 'failure' },
+    { repository: 'other/repo' }, { runId: candidate.runId },
+  ]) {
+    assert.throws(() => analyzeHistory(candidate, [{ ...baselines[0], ...change }]), /baseline changed/);
+  }
+  assert.throws(() => analyzeHistory(candidate, [baselines[0], { ...baselines[0] }]), /duplicate baseline/);
+});
+
+test('duplicate candidate job names remain ambiguous', () => {
+  const { candidate, baselines } = fixture();
+  candidate.jobs.push({ ...candidate.jobs[0], id: 999 });
+  const result = analyzeHistory(candidate, baselines);
+  const duplicate = result.jobs.find((job) => job.name === 'test (ubuntu, Node 22)');
+  assert.equal(duplicate.ambiguous, true);
+  assert.equal(duplicate.baselineMedianMs, null);
+  assert.equal(duplicate.deltaMs, null);
+});

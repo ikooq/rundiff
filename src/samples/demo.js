@@ -26,3 +26,20 @@ export function createDemo() {
     ])
   };
 }
+
+// Five complete first-attempt successes with small natural variation. The
+// candidate is the same 8:00 run used by the two-run replay example.
+export function createHistoryDemo() {
+  const { baseline, candidate } = createDemo();
+  const durations = [248, 256, 260, 268, 280];
+  const baselines = durations.map((duration, index) => {
+    const snapshot = structuredClone(baseline);
+    snapshot.runId = 91 + index;
+    snapshot.url = `https://github.com/example/rundiff-demo/actions/runs/${snapshot.runId}`;
+    snapshot.completedAt = timestamp(duration);
+    snapshot.jobs[0].completedAt = timestamp(duration);
+    snapshot.jobs[0].steps.at(-1).completedAt = timestamp(duration - 3);
+    return snapshot;
+  });
+  return { candidate, baselines, branch: 'main', excludedReruns: 0 };
+}

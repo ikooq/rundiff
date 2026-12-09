@@ -1,5 +1,11 @@
 # RunDiff release and launch materials
 
+## v0.6.0 candidate: compare with history
+
+One public run URL can now be compared with up to five earlier completed, successful first attempts of the same workflow and branch. RunDiff shows their observed elapsed-time median and range, candidate change, sample size, and job-level coverage. A synthetic offline example demonstrates the view. Rerun baselines are excluded because they may contain only selected jobs; a rerun candidate remains visibly qualified. The anonymous API quota is a practical limit for this multi-run view.
+
+The live API client, 63 local tests, and static build have been checked; record CI, Pages, and browser evidence in VALIDATION.md before calling this a release. No community posts have been sent.
+
 ## v0.5.0
 
 This release adds **Run replay**, a shared elapsed-time ruler for two GitHub Actions runs. A slider and jump control show which jobs and steps were active at any selected moment, including parallel jobs. A redesigned timing workbench makes the synthetic 4:08 versus 8:00 example visible before any API request. The ruler shows at most 12 job tracks while its time horizon and activity readout cover all jobs; the complete comparison remains below. Missing timings and unpaired duplicate names remain explicit. The timeline is an observation of timing and overlap, not a dependency or root-cause analysis.

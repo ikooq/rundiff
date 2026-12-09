@@ -3,7 +3,7 @@
  * this module only renders and forwards user actions through callbacks.
  */
 
-import { describeDelta, formatDuration, laneScale, summarizeChange } from "./format.js";
+import { describeDelta, formatDuration, formatSignedDuration, formatPercent, laneScale, summarizeChange } from "./format.js";
 import { absentSide, describeChange, describeStatus, safeHttpUrl, statusText } from "./status.js";
 import { defaultDirection, directionText, sortRows } from "./sort.js";
 import { buildShareUrl, normalizePublicRunUrl, parseShareParams } from "./share.js";
@@ -209,7 +209,9 @@ export function mountApp(root, callbacks = {}) {
   const uid = `rd${nextMountId++}`;
   const onCompare = typeof callbacks.onCompare === "function" ? callbacks.onCompare : null;
   const onComparePrevious = typeof callbacks.onComparePrevious === "function" ? callbacks.onComparePrevious : null;
+  const onCompareHistory = typeof callbacks.onCompareHistory === "function" ? callbacks.onCompareHistory : null;
   const onDemo = typeof callbacks.onDemo === "function" ? callbacks.onDemo : null;
+  const onHistoryDemo = typeof callbacks.onHistoryDemo === "function" ? callbacks.onHistoryDemo : null;
   const onImport = typeof callbacks.onImport === "function" ? callbacks.onImport : null;
   const onExport = typeof callbacks.onExport === "function" ? callbacks.onExport : null;
   const onCopyMarkdown = typeof callbacks.onCopyMarkdown === "function" ? callbacks.onCopyMarkdown : null;
@@ -221,6 +223,7 @@ export function mountApp(root, callbacks = {}) {
     loading: false,
     error: null,
     comparison: null,
+    history: null,
     sortMode: "source",
     sortDir: "asc",
     expanded: new Set(),
@@ -275,7 +278,8 @@ export function mountApp(root, callbacks = {}) {
   const candidateFileName = h("p", { className: "file-name", text: "No file selected" });
   const compareButton = h("button", { className: "primary", type: "submit", text: "Compare runs" });
   const demoButton = h("button", { className: "secondary", type: "button", text: "Try example" });
-  const heroDemoButton = h("button", { className: "mast-demo primary", type: "button", text: "Open example investigation" });
+  const heroHistoryButton = h("button", { className: "mast-demo primary", type: "button", text: "Try five-run history" });
+  const heroDemoButton = h("button", { className: "mast-demo secondary", type: "button", text: "Open replay example" });
   const previewBaseline = h("span", { className: "mast-preview-bar replay-baseline" });
   const previewCandidate = h("span", { className: "mast-preview-bar replay-candidate" });
   const importButton = h("button", { className: "secondary", type: "button", text: "Import JSON" });
@@ -326,6 +330,12 @@ export function mountApp(root, callbacks = {}) {
     text: "Previous successful run",
     attrs: { "aria-pressed": "false" },
   });
+  const historyModeButton = h("button", {
+    className: "secondary mode-btn",
+    type: "button",
+    text: "Compare with history",
+    attrs: { "aria-pressed": "false" },
+  });
   const modeHint = h("p", {
     className: "hint",
     text: "Finds the previous successful run of the same workflow and branch. Timing differences are observations, not proof of a root cause.",
@@ -341,6 +351,7 @@ export function mountApp(root, callbacks = {}) {
       h("div", { className: "mode-toggle", attrs: { role: "group", "aria-label": "Comparison mode" } }, [
         pairModeButton,
         previousModeButton,
+        historyModeButton,
       ]),
       modeHint,
       h("div", { className: "pair" }, [
@@ -380,9 +391,9 @@ export function mountApp(root, callbacks = {}) {
   root.append(
     h("header", { className: "mast" }, [
       h("div", { className: "mast-copy" }, [
-        h("h1", { text: "Watch the difference unfold." }),
-        h("p", { text: "Replay two GitHub Actions runs on one clock. See what was still running when the other finished." }),
-        heroDemoButton,
+        h("h1", { text: "Is this run unusual?" }),
+        h("p", { text: "Compare one GitHub Actions run with five earlier successes. Then replay two runs to see when their timing diverged." }),
+        h("div", { className: "mast-actions" }, [heroHistoryButton, heroDemoButton]),
       ]),
       h("div", { className: "mast-preview", attrs: { "aria-label": "Example: baseline finishes at 4 minutes 8 seconds; candidate finishes at 8 minutes" } }, [
         h("p", { className: "mast-preview-heading", text: "The same workflow. A different finish." }),
@@ -418,16 +429,24 @@ export function mountApp(root, callbacks = {}) {
   function syncActions() {
     const busy = state.loading;
     const isPrevious = state.mode === "previous";
+    const isHistory = state.mode === "history";
     pairModeButton.disabled = busy;
     previousModeButton.disabled = busy;
-    pairModeButton.setAttribute("aria-pressed", isPrevious ? "false" : "true");
+    historyModeButton.disabled = busy;
+    pairModeButton.setAttribute("aria-pressed", state.mode === "pair" ? "true" : "false");
     previousModeButton.setAttribute("aria-pressed", isPrevious ? "true" : "false");
-    baselineGroup.hidden = isPrevious;
-    modeHint.hidden = !isPrevious;
-    compareButton.textContent = isPrevious ? "Find & compare" : "Compare runs";
+    historyModeButton.setAttribute("aria-pressed", isHistory ? "true" : "false");
+    baselineGroup.hidden = isPrevious || isHistory;
+    modeHint.hidden = !(isPrevious || isHistory);
+    modeHint.textContent = isHistory
+      ? "Compares this completed run with up to five first-attempt successes on the same workflow and branch. Usually 14–16 anonymous API requests for one-page jobs; large runs need more. Timing alone does not prove a cause."
+      : "Finds the previous successful run of the same workflow and branch. Timing differences are observations, not proof of a root cause.";
+    compareButton.textContent = isHistory ? "Analyze history" : isPrevious ? "Find & compare" : "Compare runs";
+    demoButton.textContent = isHistory ? "Try history example" : "Try example";
     compareButton.disabled = busy;
     demoButton.disabled = busy;
     heroDemoButton.disabled = busy;
+    heroHistoryButton.disabled = busy;
     importButton.disabled = busy;
     baselineUrl.disabled = busy;
     candidateUrl.disabled = busy;
@@ -436,7 +455,7 @@ export function mountApp(root, callbacks = {}) {
     const canShare =
       typeof window !== "undefined" &&
       buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value) !== null;
-    shareButton.disabled = busy || isPrevious || !canShare;
+    shareButton.disabled = busy || isPrevious || isHistory || !canShare;
     markdownButton.disabled = busy || !state.comparison;
     exportButton.disabled = busy || !state.comparison;
     exportHint.textContent = state.comparison
@@ -696,10 +715,58 @@ export function mountApp(root, callbacks = {}) {
     ]);
   }
 
+  function renderHistory() {
+    const history = state.history;
+    const delta = describeDelta(history.deltaMs, history.deltaPercent);
+    const warnings = history.warnings ?? [];
+    const sampleLinks = history.sampleRuns.map((run) => {
+      const url = normalizePublicRunUrl(run.url);
+      const label = `Run #${run.runId}, attempt ${run.attempt}`;
+      return h("li", {}, url
+        ? h("a", { attrs: { href: url, target: "_blank", rel: "noopener noreferrer" }, text: label })
+        : h("span", { text: label }));
+    });
+    const jobCards = history.jobs.slice(0, 10).map((job) => h("li", { className: "history-job" }, [
+      h("strong", { className: "history-job-name", text: job.name }),
+      h("span", { className: "history-job-values", text: job.ambiguous
+        ? "Ambiguous name — no job median"
+        : `Median ${formatDuration(job.baselineMedianMs)} · Candidate ${formatDuration(job.candidateDurationMs)} · ${formatSignedDuration(job.deltaMs)} · ${job.coverage}/${history.sampleCount} baseline runs` }),
+    ]));
+    results.replaceChildren(
+      h("section", { className: "section history-results", attrs: { "aria-labelledby": `${uid}-history` } }, [
+        h("div", { className: "history-intro" }, [
+          h("h2", { id: `${uid}-history`, attrs: { tabindex: "-1" }, text: "History baseline" }),
+          h("p", { text: `Candidate versus ${history.sampleCount} timed earlier success${history.sampleCount === 1 ? "" : "es"} on ${history.branch ?? "the same branch"}. First attempts only.` }),
+        ]),
+        h("div", { className: "figures" }, [
+          figure("Earlier median", formatDuration(history.baselineMedianMs), "neutral", "•"),
+          figure("Candidate", formatDuration(history.candidateDurationMs), "neutral", "•"),
+          figure("Observed change", formatSignedDuration(history.deltaMs), delta.tone, delta.mark, formatPercent(history.deltaPercent)),
+        ]),
+        h("p", { className: "history-spread", text: `Earlier elapsed range: ${formatDuration(history.baselineMinMs)}–${formatDuration(history.baselineMaxMs)}. ${history.sampleCount}/${history.discoveredCount} discovered runs have known elapsed time.` }),
+        h("p", { className: "note", text: "The median helps show normal variation. An observed difference is not a diagnosis or proof of a regression. Parallel job times are not summed." }),
+        warnings.length ? h("div", { className: "history-warnings" }, [
+          h("h3", { text: "Read before sharing" }),
+          h("ul", {}, warnings.slice(0, 5).map((warning) => h("li", { text: warning }))),
+        ]) : null,
+        h("h3", { text: "Jobs with the largest measured changes" }),
+        h("p", { className: "note", text: "Each job median uses only matching, uniquely named jobs with known durations. Coverage is shown per row." }),
+        h("ol", { className: "history-jobs" }, jobCards),
+        history.jobs.length > jobCards.length ? h("p", { className: "note", text: `${history.jobs.length - jobCards.length} more jobs omitted from this overview.` }) : null,
+        h("h3", { text: "Earlier runs in this sample" }),
+        h("ul", { className: "history-samples" }, sampleLinks),
+      ]),
+    );
+  }
+
   function renderResults() {
     panels.clear();
     outcome.replaceChildren();
     results.classList.toggle("is-loading", state.loading);
+    if (state.history) {
+      renderHistory();
+      return;
+    }
     if (!state.comparison) {
       results.replaceChildren(
         h("div", { className: "empty" }, [
@@ -833,11 +900,12 @@ export function mountApp(root, callbacks = {}) {
     event.preventDefault();
     if (state.destroyed || state.loading) return;
     if (event.submitter && event.submitter !== compareButton) return;
-    if (state.mode === "previous") {
+    if (state.mode === "previous" || state.mode === "history") {
       const check = validateCandidateUrl(candidateUrl.value);
       if (!check.ok) {
         setFormStatus(check.message, check.invalid);
         state.comparison = null;
+        state.history = null;
         clearMarkdownFallback();
         state.expanded.clear();
         renderResults();
@@ -845,13 +913,15 @@ export function mountApp(root, callbacks = {}) {
         return;
       }
       setFormStatus("");
-      onComparePrevious?.({ candidateUrl: check.candidateUrl });
+      if (state.mode === "history") onCompareHistory?.({ candidateUrl: check.candidateUrl });
+      else onComparePrevious?.({ candidateUrl: check.candidateUrl });
       return;
     }
     const check = validateUrls(baselineUrl.value, candidateUrl.value);
     if (!check.ok) {
       setFormStatus(check.message, check.invalid);
       state.comparison = null;
+      state.history = null;
       clearMarkdownFallback();
       state.expanded.clear();
       renderResults();
@@ -866,6 +936,7 @@ export function mountApp(root, callbacks = {}) {
     if (state.destroyed || state.loading || state.mode === "pair") return;
     state.mode = "pair";
     state.comparison = null;
+    state.history = null;
     clearMarkdownFallback();
     state.expanded.clear();
     setFormStatus("");
@@ -877,6 +948,19 @@ export function mountApp(root, callbacks = {}) {
     if (state.destroyed || state.loading || state.mode === "previous") return;
     state.mode = "previous";
     state.comparison = null;
+    state.history = null;
+    clearMarkdownFallback();
+    state.expanded.clear();
+    setFormStatus("");
+    renderResults();
+    syncActions();
+  });
+
+  listen(historyModeButton, "click", () => {
+    if (state.destroyed || state.loading || state.mode === "history") return;
+    state.mode = "history";
+    state.comparison = null;
+    state.history = null;
     clearMarkdownFallback();
     state.expanded.clear();
     setFormStatus("");
@@ -887,14 +971,27 @@ export function mountApp(root, callbacks = {}) {
   listen(demoButton, "click", () => {
     if (state.destroyed || state.loading) return;
     setFormStatus("");
-    onDemo?.();
+    if (state.mode === "history") onHistoryDemo?.();
+    else onDemo?.();
   });
 
   listen(heroDemoButton, "click", () => {
     if (state.destroyed || state.loading) return;
-    demoButton.click();
+    state.mode = "pair";
+    syncActions();
+    onDemo?.();
     if (typeof window !== "undefined") {
       window.setTimeout(() => results.querySelector(".replay-heading")?.focus(), 0);
+    }
+  });
+
+  listen(heroHistoryButton, "click", () => {
+    if (state.destroyed || state.loading) return;
+    state.mode = "history";
+    syncActions();
+    onHistoryDemo?.();
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => results.querySelector(".history-intro h2")?.focus(), 0);
     }
   });
 
@@ -1076,10 +1173,22 @@ export function mountApp(root, callbacks = {}) {
     setResult(comparison) {
       if (state.destroyed) return;
       state.comparison = comparison && typeof comparison === "object" ? comparison : null;
+      state.history = null;
       state.replayTimeline = state.comparison ? buildTimeline(state.comparison) : null;
       state.replayElapsedMs = state.replayTimeline?.available
         ? state.replayTimeline.baselineFinishMs ?? state.replayTimeline.maxMs / 2
         : 0;
+      clearMarkdownFallback();
+      state.expanded.clear();
+      renderResults();
+      syncActions();
+    },
+    setHistoryResult(history) {
+      if (state.destroyed) return;
+      state.history = history && typeof history === "object" ? history : null;
+      state.comparison = null;
+      state.replayTimeline = null;
+      if (state.history) state.mode = "history";
       clearMarkdownFallback();
       state.expanded.clear();
       renderResults();
