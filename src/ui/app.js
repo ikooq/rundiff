@@ -7,6 +7,7 @@ import { describeDelta, formatDuration, laneScale, summarizeChange } from "./for
 import { absentSide, describeChange, describeStatus, safeHttpUrl, statusText } from "./status.js";
 import { defaultDirection, directionText, sortRows } from "./sort.js";
 import { buildShareUrl, normalizePublicRunUrl, parseShareParams } from "./share.js";
+import { activityAt, buildTimeline } from "../core/timeline.js";
 
 let nextMountId = 1;
 
@@ -224,6 +225,8 @@ export function mountApp(root, callbacks = {}) {
     sortDir: "asc",
     expanded: new Set(),
     mode: "pair",
+    replayTimeline: null,
+    replayElapsedMs: 0,
   };
   const panels = new Map();
   let seq = 0;
@@ -272,6 +275,9 @@ export function mountApp(root, callbacks = {}) {
   const candidateFileName = h("p", { className: "file-name", text: "No file selected" });
   const compareButton = h("button", { className: "primary", type: "submit", text: "Compare runs" });
   const demoButton = h("button", { className: "secondary", type: "button", text: "Try example" });
+  const heroDemoButton = h("button", { className: "mast-demo primary", type: "button", text: "Open example investigation" });
+  const previewBaseline = h("span", { className: "mast-preview-bar replay-baseline" });
+  const previewCandidate = h("span", { className: "mast-preview-bar replay-candidate" });
   const importButton = h("button", { className: "secondary", type: "button", text: "Import JSON" });
   const exportButton = h("button", {
     className: "secondary export-action",
@@ -373,8 +379,17 @@ export function mountApp(root, callbacks = {}) {
 
   root.append(
     h("header", { className: "mast" }, [
-      h("h1", { text: "See where your CI slowed down." }),
-      h("p", { text: "Compare two GitHub Actions runs and see which jobs and steps took longer." }),
+      h("div", { className: "mast-copy" }, [
+        h("h1", { text: "Watch the difference unfold." }),
+        h("p", { text: "Replay two GitHub Actions runs on one clock. See what was still running when the other finished." }),
+        heroDemoButton,
+      ]),
+      h("div", { className: "mast-preview", attrs: { "aria-label": "Example: baseline finishes at 4 minutes 8 seconds; candidate finishes at 8 minutes" } }, [
+        h("p", { className: "mast-preview-heading", text: "The same workflow. A different finish." }),
+        h("div", { className: "mast-preview-row replay-baseline" }, [h("span", { text: "Baseline · 4:08" }), h("span", { className: "mast-preview-track" }, previewBaseline)]),
+        h("div", { className: "mast-preview-row replay-candidate" }, [h("span", { text: "Candidate · 8:00" }), h("span", { className: "mast-preview-track" }, previewCandidate)]),
+        h("p", { className: "mast-preview-note", text: "Synthetic example · No API request" }),
+      ]),
     ]),
     form,
     loadStatus,
@@ -412,6 +427,7 @@ export function mountApp(root, callbacks = {}) {
     compareButton.textContent = isPrevious ? "Find & compare" : "Compare runs";
     compareButton.disabled = busy;
     demoButton.disabled = busy;
+    heroDemoButton.disabled = busy;
     importButton.disabled = busy;
     baselineUrl.disabled = busy;
     candidateUrl.disabled = busy;
@@ -565,6 +581,121 @@ export function mountApp(root, callbacks = {}) {
     button.textContent = source ? "Source order" : directionText(state.sortMode, state.sortDir);
   }
 
+  function replayTime(milliseconds) {
+    const total = Math.floor(milliseconds / 1000);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = String(total % 60).padStart(2, "0");
+    return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+  }
+
+  function updateReplay() {
+    const timeline = state.replayTimeline;
+    if (!timeline?.available) return;
+    const elapsed = Math.max(0, Math.min(timeline.maxMs, state.replayElapsedMs));
+    const percent = (elapsed / timeline.maxMs) * 100;
+    const slider = results.querySelector(".replay-slider");
+    if (slider) {
+      slider.value = String(Math.round(elapsed / 100));
+      slider.setAttribute("aria-valuetext", `${replayTime(elapsed)} elapsed`);
+    }
+    for (const playhead of results.querySelectorAll?.(".replay-playhead") ?? []) {
+      playhead.style.left = `${percent}%`;
+    }
+    for (const segment of results.querySelectorAll?.(".replay-segment") ?? []) {
+      const start = Number(segment.getAttribute("data-start"));
+      const end = Number(segment.getAttribute("data-end"));
+      segment.classList.toggle("is-active", elapsed >= start && elapsed < end);
+    }
+    const current = activityAt(timeline, elapsed);
+    const describe = (items, finish) => {
+      if (items.length) {
+        const first = items[0];
+        const rest = items.length > 1 ? ` + ${items.length - 1} more` : "";
+        return `${first.name}${first.step ? ` / ${first.step}` : ""}${rest}`;
+      }
+      return finish != null && elapsed >= finish ? "finished" : "no timed job active";
+    };
+    const readout = results.querySelector(".replay-readout");
+    if (readout) readout.textContent = `At ${replayTime(elapsed)} · Baseline: ${describe(current.baseline, timeline.baselineFinishMs)} · Candidate: ${describe(current.candidate, timeline.candidateFinishMs)}`;
+    const activity = results.querySelector(".replay-activity");
+    if (activity) {
+      const group = (side, label) => {
+        const items = current[side];
+        return h("div", { className: `replay-activity-group replay-${side}` }, [
+          h("h3", { text: `${label} at ${replayTime(elapsed)}` }),
+          h("ul", {}, items.length
+            ? [
+                ...items.slice(0, 5).map((item) => h("li", {}, [
+                  h("strong", { text: item.name }),
+                  item.step ? h("span", { text: ` / ${item.step}` }) : null,
+                ])),
+                items.length > 5 ? h("li", { text: `+ ${items.length - 5} more active jobs` }) : null,
+              ]
+            : h("li", { text: timeline[`${side}FinishMs`] != null && elapsed >= timeline[`${side}FinishMs`]
+              ? "Run finished" : "No timed job active" })),
+        ]);
+      };
+      activity.replaceChildren(group("baseline", "Baseline"), group("candidate", "Candidate"));
+    }
+  }
+
+  function replaySegment(span, side, maxMs, present, change) {
+    if (!span) return h("span", { className: "replay-unknown", text: present ? "Time unknown" : change === "ambiguous" ? "Not paired" : "Not in this run" });
+    const left = (span.startMs / maxMs) * 100;
+    const width = ((span.endMs - span.startMs) / maxMs) * 100;
+    const segment = h("span", {
+      className: `replay-segment replay-${side}`,
+      attrs: {
+        "data-start": span.startMs,
+        "data-end": span.endMs,
+        title: `${replayTime(span.startMs)}–${replayTime(span.endMs)}`,
+      },
+    });
+    segment.style.left = `${left}%`;
+    segment.style.width = width === 0 ? "3px" : `${width}%`;
+    return segment;
+  }
+
+  function renderReplay() {
+    const timeline = state.replayTimeline;
+    if (!timeline?.available) {
+      return h("section", { className: "section replay", attrs: { "aria-labelledby": `${uid}-replay` } }, [
+        h("h2", { id: `${uid}-replay`, className: "replay-heading", text: "Run replay" }),
+        h("p", { className: "replay-unknown", text: timeline?.reason ?? "Timing information is unavailable." }),
+      ]);
+    }
+    const track = (row, side) => h("div", { className: `replay-row replay-${side}` }, [
+      h("span", { className: "replay-label", text: `${side === "baseline" ? "Baseline" : "Candidate"} · ${row.name}` }),
+      h("div", { className: "replay-track" }, [
+        replaySegment(row[side], side, timeline.maxMs, row[`${side}Present`], row.change),
+        h("span", { className: "replay-playhead", attrs: { "aria-hidden": "true" } }),
+      ]),
+    ]);
+    const jump = h("button", { className: "replay-jump", type: "button", text: "Jump to baseline finish", disabled: timeline.baselineFinishMs == null || timeline.staticFrame });
+    const slider = h("input", { className: "replay-slider", type: "range", attrs: {
+      min: "0", max: String(Math.ceil(timeline.maxMs / 100)), step: "1", "aria-label": "Replay time", "aria-describedby": `${uid}-replay-readout`,
+    }, disabled: timeline.staticFrame });
+    const rows = timeline.rows.flatMap((row) => [track(row, "baseline"), track(row, "candidate")]);
+    return h("section", { className: "section replay", attrs: { "aria-labelledby": `${uid}-replay` } }, [
+      h("div", { className: "replay-intro" }, [
+        h("h2", { id: `${uid}-replay`, className: "replay-heading", attrs: { tabindex: "-1" }, text: "Run replay" }),
+        h("p", { text: timeline.staticFrame ? "All known timings are zero-length; there is no interval to replay." : "Both runs start at zero. The shared ruler reveals overlap; it does not explain why a job changed." }),
+      ]),
+      h("p", { className: "replay-key", text: "Striped violet: baseline · Solid mint: candidate · Vertical line: selected moment" }),
+      h("div", { className: "replay-axis" }, [
+        h("span", { className: "replay-axis-mark", text: "0:00" }),
+        h("span", { className: "replay-axis-mark", text: replayTime(timeline.maxMs / 2) }),
+        h("span", { className: "replay-axis-mark", text: replayTime(timeline.maxMs) }),
+      ]),
+      h("div", { className: "replay-ruler" }, rows.length ? rows : h("p", { text: "No jobs in this comparison." })),
+      timeline.hiddenCount ? h("p", { className: "replay-key", text: `Showing the first ${timeline.rows.length} jobs on the ruler; ${timeline.hiddenCount} more remain in the full list below.` }) : null,
+      h("div", { className: "replay-controls" }, [jump, slider]),
+      h("p", { id: `${uid}-replay-readout`, className: "replay-readout", attrs: { role: "status" } }),
+      h("div", { className: "replay-activity" }),
+    ]);
+  }
+
   function renderResults() {
     panels.clear();
     outcome.replaceChildren();
@@ -581,6 +712,7 @@ export function mountApp(root, callbacks = {}) {
       return;
     }
 
+    state.replayTimeline = buildTimeline(state.comparison);
     const summary = summarizeChange(state.comparison.summary);
     outcome.append(
       h("span", { className: "mark", attrs: { "aria-hidden": "true" }, text: summary.mark }),
@@ -617,6 +749,7 @@ export function mountApp(root, callbacks = {}) {
           text: "These times are elapsed durations. Parallel jobs are not added together.",
         }),
       ]),
+      renderReplay(),
       warningBlock,
       h("section", { className: "section job-section", attrs: { "aria-labelledby": `${uid}-jobs` } }, [
         h("div", { className: "job-toolbar" }, [
@@ -661,6 +794,7 @@ export function mountApp(root, callbacks = {}) {
       ]),
     ].filter(Boolean));
     renderJobs();
+    updateReplay();
   }
 
   function figure(label, value, tone, mark, qualifier) {
@@ -754,6 +888,14 @@ export function mountApp(root, callbacks = {}) {
     if (state.destroyed || state.loading) return;
     setFormStatus("");
     onDemo?.();
+  });
+
+  listen(heroDemoButton, "click", () => {
+    if (state.destroyed || state.loading) return;
+    demoButton.click();
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => results.querySelector(".replay-heading")?.focus(), 0);
+    }
   });
 
   listen(importButton, "click", () => {
@@ -858,9 +1000,21 @@ export function mountApp(root, callbacks = {}) {
     renderJobs();
   });
 
+  listen(results, "input", (event) => {
+    const input = eventElement(event);
+    if (!input?.classList.contains("replay-slider") || !state.replayTimeline?.available) return;
+    state.replayElapsedMs = Math.min(state.replayTimeline.maxMs, Number(input.value) * 100);
+    updateReplay();
+  });
+
   listen(results, "click", (event) => {
     const origin = eventElement(event);
     if (!origin) return;
+    if (origin.closest("button.replay-jump") && state.replayTimeline?.baselineFinishMs != null) {
+      state.replayElapsedMs = state.replayTimeline.baselineFinishMs;
+      updateReplay();
+      return;
+    }
     const toggle = origin.closest("button.job-toggle");
     if (toggle && !toggle.disabled) {
       toggleJob(toggle);
@@ -922,6 +1076,10 @@ export function mountApp(root, callbacks = {}) {
     setResult(comparison) {
       if (state.destroyed) return;
       state.comparison = comparison && typeof comparison === "object" ? comparison : null;
+      state.replayTimeline = state.comparison ? buildTimeline(state.comparison) : null;
+      state.replayElapsedMs = state.replayTimeline?.available
+        ? state.replayTimeline.baselineFinishMs ?? state.replayTimeline.maxMs / 2
+        : 0;
       clearMarkdownFallback();
       state.expanded.clear();
       renderResults();

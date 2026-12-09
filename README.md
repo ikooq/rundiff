@@ -1,12 +1,12 @@
 # RunDiff
 
-Compare two GitHub Actions runs and see which jobs and steps got slower.
+Replay two GitHub Actions runs on one clock, then inspect changes in job and step timing.
 
-Browser-native JavaScript. No backend, API keys, or installation to try the demo. RunDiff is a working name.
+Browser-native JavaScript. No backend, API keys, or installation to try the demo.
 
 **[Try the live demo](https://ikooq.github.io/rundiff/)** — use **Try example** for an immediate comparison without API requests.
 
-![RunDiff showing paired job and step timings](docs/images/comparison.png)
+![RunDiff's timing workbench with a two-run preview and comparison form](docs/images/home.png)
 
 ## What it does
 
@@ -14,12 +14,25 @@ Browser-native JavaScript. No backend, API keys, or installation to try the demo
 - Paste one public run URL to find and compare the previous successful run of the same workflow and branch.
 - Copy a link that fills the same two run URLs for a colleague; the visitor starts the comparison explicitly.
 - See job and step durations, status changes, and added or removed items.
+- Replay both runs against one shared elapsed-time ruler to see which jobs and steps were active at a selected moment.
 - Try a built-in synthetic example without authentication or API calls.
 - Import normalized JSON snapshots and export a standalone HTML report.
 - Copy a short Markdown summary into a PR or issue yourself.
 - Process imported files in the browser; no backend or paid API.
 
 Timing differences are observations, not proof of a root cause. RunDiff does not claim that a slower step proves a cache failure or a code regression.
+
+## Run replay
+
+Open **Try example** (or **Open example investigation**) to see the new shared timeline without any API calls. Move the **Replay time** slider or choose **Jump to baseline finish**. At **4:08**, the baseline is finished while the candidate is still in **Run tests**. The candidate finishes at **8:00**. This view makes parallel work and the order of steps visible; it does not infer dependencies or diagnose a cause.
+
+The timeline aligns each run to its own start and displays the first 12 jobs. The full job and step comparison remains below it. Missing or invalid timestamps are marked as unknown. Reruns can contain only selected jobs, so a timeline of one attempt may describe only a partial rerun.
+
+![RunDiff replay at the baseline finish, showing the candidate still running tests](docs/images/replay.png)
+
+[See the mobile replay](docs/images/replay-mobile.png).
+
+A short presentation walkthrough is in [docs/DEMO.md](docs/DEMO.md).
 
 ## Run locally
 
@@ -116,6 +129,7 @@ npm run smoke:live -- BASELINE_RUN_URL CANDIDATE_RUN_URL
 ## Project notes
 
 - Product scope and shared interface: [docs/CONTRACT.md](docs/CONTRACT.md)
+- Two-minute demonstration: [docs/DEMO.md](docs/DEMO.md)
 - Ownership and integration: [docs/PLAN.md](docs/PLAN.md)
 - Agent instructions: [AGENTS.md](AGENTS.md)
 - Validation evidence: [docs/VALIDATION.md](docs/VALIDATION.md)

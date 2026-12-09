@@ -1,5 +1,11 @@
 # RunDiff release and launch materials
 
+## v0.5.0
+
+This release adds **Run replay**, a shared elapsed-time ruler for two GitHub Actions runs. A slider and jump control show which jobs and steps were active at any selected moment, including parallel jobs. A redesigned timing workbench makes the synthetic 4:08 versus 8:00 example visible before any API request. The ruler shows at most 12 job tracks while its time horizon and activity readout cover all jobs; the complete comparison remains below. Missing timings and unpaired duplicate names remain explicit. The timeline is an observation of timing and overlap, not a dependency or root-cause analysis.
+
+The [two-minute demonstration](DEMO.md) works without GitHub API access after the app loads. Browser, CI, and Pages evidence is recorded in [VALIDATION.md](VALIDATION.md). No community posts have been sent.
+
 ## v0.4.0
 
 This release adds a bounded Markdown summary that the user can copy into a PR or issue. It includes verified run links, elapsed wall time, outcomes, warnings, and up to ten jobs; it does not post anything to GitHub. Clipboard failure exposes a manual-copy field. The generator, browser UI, fallback, malicious-string cases, CI, and public Pages were verified as recorded in [VALIDATION.md](VALIDATION.md). No community messages have been sent.

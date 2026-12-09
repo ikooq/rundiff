@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Compare two GitHub Actions runs in your browser. Find job and step timing changes, import local snapshots, and export an offline report.">
-    <meta name="theme-color" content="#f5f7fa">
-    <title>RunDiff — Compare GitHub Actions runs</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23182b3a'/%3E%3Cpath d='M7 11h11M7 21h18' stroke='%236ed1d4' stroke-width='4'/%3E%3C/svg%3E">
+    <meta name="description" content="Compare two GitHub Actions runs on one timeline. See which jobs and steps were still running when the baseline finished.">
+    <meta name="theme-color" content="#f1f4f9">
+    <title>RunDiff | GitHub Actions timing investigation</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310192b'/%3E%3Cpath d='M7 11h12' stroke='%23c4b5fd' stroke-width='4'/%3E%3Cpath d='M7 21h18' stroke='%2355e5c0' stroke-width='4'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./styles/app.css">
     <script type="module" src="./src/main.js"></script>
   </head>
@@ -14,10 +14,10 @@
     <a class="skip-link" href="#app">Skip to comparison</a>
     <nav class="site-nav" aria-label="Main navigation">
       <a class="brand" href="./" aria-label="RunDiff home"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>RunDiff</a>
-      <a class="source-link" href="https://github.com/ikooq/rundiff" target="_blank" rel="noopener noreferrer">Source on GitHub <span class="sr-only">(opens in a new tab)</span></a>
+      <a class="source-link" href="https://github.com/ikooq/rundiff" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span><span class="sr-only"> on GitHub (opens in a new tab)</span></a>
     </nav>
     <main id="app" tabindex="-1"></main>
     <noscript><p class="noscript">RunDiff needs JavaScript to compare runs locally. Enable it and reload this page.</p></noscript>
-    <footer class="site-footer"><span>RunDiff · Open source, no backend.</span><span>Timing changes are observations, not root causes.</span></footer>
+    <footer class="site-footer"><span>RunDiff &middot; Open source</span><span>Observed timings describe what ran and when.</span></footer>
   </body>
 </html>

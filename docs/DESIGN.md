@@ -1,26 +1,9 @@
-# Interface direction
+# RunDiff interface direction
 
-Audience: developers investigating a changed GitHub Actions duration. The primary job is two run links in, observed timing changes out.
+RunDiff is a timing workbench for developers investigating changes in GitHub Actions. The first screen promises one concrete operation: replay two runs on a shared elapsed-time clock. The synthetic preview uses the same 4:08 and 8:00 durations as the bundled example, and its call to action opens that example without a network request.
 
-Palette: paper #f5f7fa, ink #182b3a, muted #526576, rule #d7e1e9, baseline indigo #5366b0, candidate teal #087e8b. Orange #9a4c16 indicates slower timings and deep green #176749 indicates faster timings; words and symbols carry the same meaning.
+The shared ruler is the visual center. Baseline uses a violet stripe; candidate uses solid mint. Each run is aligned to its own start time. The selected moment is one vertical line across the tracks, and the readout names active jobs and steps. It visualizes timing and overlap, not a dependency graph or root cause. The existing job rows below retain their separate per-row duration scale and say so explicitly.
 
-Type: Segoe UI/system sans for controls and prose; the platform monospace face for numeric timing and code-shaped inputs. Left-aligned content, limited to 1120px. No remote fonts or illustration dependencies.
+Palette: midnight `#10192b`, night panel `#18243a`, frost `#f1f4f9`, baseline violet `#c4b5fd`, candidate mint `#55e5c0`, slower amber `#ffc184` on dark and `#8a410a` on light. Typography uses a heavy system display for the opening and tabular figures for time. Dark is reserved for the opener and replay; the detailed inspection area stays light.
 
-Layout:
-
-```text
-RunDiff                                      GitHub
-See where your CI slowed down.
-[baseline URL             ][candidate URL           ]
-[Compare runs] [Try example]           [Export report]
-▸ Compare local JSON files
-Result sentence / warnings
-[baseline time] [candidate time] [observed difference]
-Jobs                                      [Sort]
-  job name, change, paired timing bars, ▸ steps
-Run metadata
-```
-
-The characteristic visual is a paired timing trace, striped for baseline and solid for candidate. This represents the actual comparison rather than a generic analytics chart. Keep metadata below the investigation, collapse optional import, and let the demo show real product behavior. On mobile stack inputs and timing figures; retain labels, prevent page overflow, and preserve visible focus and reduced motion.
-
-Review against brief: a large decorative hero and equal-card dashboard would delay the developer's task. Replaced them with the run form and hierarchical job list. Only the three elapsed-time figures use comparable panels because they are genuinely parallel quantities.
+The layout keeps the comparison form near the top while reducing its visual weight. At narrow widths the opener, inputs, tracks, and controls stack without horizontal page overflow. Controls keep visible focus and usable touch targets; a native range input provides keyboard control. Forced-colors mode retains borders and labels, and reduced-motion preference is respected.
