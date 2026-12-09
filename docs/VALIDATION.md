@@ -6,7 +6,8 @@
 - Chromium on the local CSP server confirmed the hero example, focus on Run replay, **Jump to baseline finish** at 4:08, and candidate activity `test (ubuntu, Node 22) / Run tests`. At 2:34 the 100 ms slider identifies the transition into `Run tests`; its `aria-valuetext` reports elapsed time. Parallel active jobs and steps appear in separate baseline/candidate lists.
 - Visual checks at 320, 390, 760, 768, and 1440 px found no page-level horizontal overflow. Focus is visible, forced colors retain trace distinction, and the browser reported no application errors or warnings. Updated screenshots in `docs/images/` were inspected.
 - A read-only independent review found and verified fixes for incomplete-run finish semantics, hidden active jobs, slider precision, accessibility value text, ambiguous duplicate labels, and entirely untimed snapshots. No remaining P0/P1 findings were reported.
-- Final CI, Pages deployment, and public-host smoke evidence are added after publication.
+- [Checks](https://github.com/ikooq/rundiff/actions/runs/48256348967) and [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48256349006) passed on implementation commit `982272df4732d401e2044dc9df4ec494d9caea4c`.
+- Chromium opened the public [Pages demo](https://ikooq.github.io/rundiff/) after deployment. The example focused Run replay at 4:08, with one active candidate bar and `Run tests` in the activity readout; the page had no horizontal overflow or browser errors at 390 px. A direct anonymous comparison of public `ikooq/rundiff` attempts `48073243238/1` and `48073941369/1` loaded one job and displayed observed run elapsed times of 9 s and 8 s on the new ruler.
 
 ## v0.4.0 Markdown summary
 
