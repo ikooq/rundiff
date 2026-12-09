@@ -1,10 +1,10 @@
 # RunDiff
 
-Find out whether a GitHub Actions run was unusual. Paste one public run link to compare it with the previous five successful runs on the same branch, or replay two runs on one clock.
+Find out whether a GitHub Actions run was unusual. Paste one public run link to compare it with up to five previous successful runs on the same branch, or replay two runs on one clock.
 
 Browser-native JavaScript. No backend, API keys, or installation to try the demo.
 
-**[Try the live demo](https://ikooq.github.io/rundiff/)** · **[See four verified public cases](docs/CASES.md)** · **[Watch the two-minute walkthrough](docs/DEMO.md)**
+**[Try the live demo](https://ikooq.github.io/rundiff/)** · **[See four verified public cases](docs/CASES.md)** · **[Follow the two-minute walkthrough](docs/DEMO.md)**
 
 For an immediate offline demonstration, choose **Compare with history → Try history example**. The synthetic candidate takes 8:00 against a five-run median of 4:20. No API request is needed.
 

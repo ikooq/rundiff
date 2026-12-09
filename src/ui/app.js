@@ -392,7 +392,7 @@ export function mountApp(root, callbacks = {}) {
     h("header", { className: "mast" }, [
       h("div", { className: "mast-copy" }, [
         h("h1", { text: "Is this run unusual?" }),
-        h("p", { text: "Compare one GitHub Actions run with five earlier successes. Then replay two runs to see when their timing diverged." }),
+        h("p", { text: "Compare one GitHub Actions run with up to five earlier successes. Then replay two runs to see when their timing diverged." }),
         h("div", { className: "mast-actions" }, [heroHistoryButton, heroDemoButton]),
       ]),
       h("div", { className: "mast-preview", attrs: { "aria-label": "Example: baseline finishes at 4 minutes 8 seconds; candidate finishes at 8 minutes" } }, [

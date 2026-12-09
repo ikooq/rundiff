@@ -1,10 +1,12 @@
 # RunDiff release and launch materials
 
-## v0.6.0 candidate: compare with history
+## v0.6.0: compare with history
 
 One public run URL can now be compared with up to five earlier completed, successful first attempts of the same workflow and branch. RunDiff shows their observed elapsed-time median and range, candidate change, sample size, and job-level coverage. A synthetic offline example demonstrates the view. Rerun baselines are excluded because they may contain only selected jobs; a rerun candidate remains visibly qualified. The anonymous API quota is a practical limit for this multi-run view.
 
-The live API client, 63 local tests, and static build have been checked; record CI, Pages, and browser evidence in VALIDATION.md before calling this a release. No community posts have been sent.
+The live API client, 63 local tests, static build, [CI](https://github.com/ikooq/rundiff/actions/runs/48300891260), [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48300891325), and public-browser history and pair flows passed as recorded in [VALIDATION.md](VALIDATION.md). Four reproducible public cases are in [CASES.md](CASES.md), and launch drafts are in [LAUNCH.md](LAUNCH.md). No community posts have been sent.
+
+The 1280 × 640 [social-preview.png](images/social-preview.png) was built from the checked-in replay screenshot and visually inspected. `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/social-preview.ps1` regenerates it on Windows. Upload it in the repository's **Settings → General → Social preview** if a repository card image is wanted; GitHub does not use the checked-in file automatically. The upload has not been performed in this release.
 
 ## v0.5.0
 
