@@ -1,5 +1,13 @@
 # RunDiff validation record
 
+## v0.7.0 public import and accessibility follow-up — 2026-12-10
+
+- Playwright CLI opened the deployed [Pages demo](https://ikooq.github.io/rundiff/) and selected both committed examples, `docs/examples/baseline.json` and `docs/examples/candidate.json`, through the browser file inputs. **Import JSON** displayed the two-run replay, four jobs, and the observed 4:08 → 8:00 elapsed change (+3:52, +93.5%). This closes the public import verification gap below.
+- With clipboard writing deliberately rejected, **Copy Markdown summary** displayed a readonly manual-copy field containing the 955-character summary and the message “Clipboard unavailable. Copy the Markdown summary below manually.”
+- In Chrome forced-colors mode at 390 px, the form and comparison controls remained visible. `matchMedia('(forced-colors: active)').matches` was true and document scroll width equaled the 390 px viewport width; the forced-colors screenshot was visually inspected.
+- Replacing the baseline file with `package.json` and selecting **Import JSON** produced “Unsupported snapshot schemaVersion. Expected 1.” The stale result cleared to “No comparison yet”; Markdown copy and report export were disabled.
+- These checks used the already deployed `v0.7.0` application code; no application changes were needed. Playwright CLI generated temporary local artifacts, which are ignored by Git.
+
 ## v0.7.0 public Pages follow-up — 2026-12-09
 
 - [Checks](https://github.com/ikooq/rundiff/actions/runs/48352482179) and [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48352284364) passed for tagged commit `1f5344066597ae08161ba3a475f625e2189daf08`. The following checks used the published [demo](https://ikooq.github.io/rundiff/) in Chrome, after deployment.
