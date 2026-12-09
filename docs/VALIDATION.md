@@ -1,5 +1,15 @@
 # RunDiff validation record
 
+## v0.7.0 history inspection and handoff — 2026-12-09
+
+- Local Node 22 checks after implementation: `npm run check` checked 37 JavaScript files, `npm test` passed 68 tests, and `npm run build` produced `dist/`. Tests include the six individual history times, candidate success/failure/cancellation, synthetic-link suppression, one-URL history links with no automatic callback, malicious Markdown/HTML strings, and reuse of candidate metadata.
+- `npm run measure:history -- https://github.com/ikooq/rundiff/actions/runs/48256689554` completed with 13 anonymous GitHub API requests, 4,836 ms elapsed, five timed baselines, candidate `success`, and −4,000 ms observed change. The previous loading path would have requested the same candidate metadata once more. The five baselines now load in pairs; this measurement does not establish a general latency improvement.
+- The local browser at `http://127.0.0.1:4185/` displayed the offline five-run example, six labelled measurements, candidate outcome, job coverage, and no links to the synthetic runs. A prefilled one-URL history link selected the mode and left “No comparison yet” until **Analyze history** was clicked. Copying the link yielded only `mode=history` and `candidate`. The live public run then displayed 18 s median, 14 s candidate, −4 s, and five real sample links.
+- The local desktop history at 1280 px and mobile history at 390 px were visually inspected and saved as [history.png](images/history.png) and [history-mobile.png](images/history-mobile.png). Document width stayed below viewport width at both 390 and 320 px. [home.png](images/home.png) was refreshed from the actual first screen, and the regenerated [social preview](images/social-preview.png) was inspected.
+- The local browser downloaded the synthetic history HTML report; its file contained history rows and no `<script>` tag. Importing both committed JSON examples from history mode produced the expected two-run replay and switched the visible mode back to **Compare two runs**. This exposed a mode mismatch during QA, which was fixed and covered by a UI regression test.
+- Browser observations above do not cover every failure path. 403/429/504 are checked at the HTTP client boundary with deterministic tests; forced colors, clipboard denial, import and download still require a final release smoke on the deployed SHA.
+
+
 ## v0.6.0 history baseline — 2026-12-09
 
 - `npm run check` passed for 36 JavaScript files, `npm test` passed 63/63 tests, and `npm run build` produced the static `dist/` site locally. Tests cover unordered and paginated success listings, first-attempt exclusions, bounded search, malformed responses, median/range math, zero and unknown timing, ambiguous jobs, duplicate baselines, and the UI callback path.

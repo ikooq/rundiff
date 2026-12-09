@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildShareUrl, normalizePublicRunUrl, parseShareParams } from '../../src/ui/share.js';
+import { buildHistoryShareUrl, buildShareUrl, normalizePublicRunUrl, parseShareParams } from '../../src/ui/share.js';
 
 const BASELINE = 'https://github.com/actions/runner/actions/runs/47853886128/attempts/1';
 const CANDIDATE = 'https://github.com/actions/runner/actions/runs/47853886128/attempts/2';
@@ -41,6 +41,7 @@ test('parseShareParams decodes valid params and safely ignores malformed or over
   assert.deepEqual(parsed, {
     baselineUrl: BASELINE,
     candidateUrl: CANDIDATE,
+    mode: 'pair',
     hadInvalid: false,
   });
 
@@ -55,7 +56,19 @@ test('parseShareParams decodes valid params and safely ignores malformed or over
   assert.equal(parsedLong.baselineUrl, null);
   assert.equal(parsedLong.hadInvalid, true);
 
-  assert.deepEqual(parseShareParams(''), { baselineUrl: null, candidateUrl: null, hadInvalid: false });
+  assert.deepEqual(parseShareParams(''), { baselineUrl: null, candidateUrl: null, mode: 'pair', hadInvalid: false });
+});
+
+test('history share URL contains only mode and public candidate and rejects synthetic or hostile runs', () => {
+  const link = buildHistoryShareUrl('https://ikooq.github.io/rundiff/?old=1#section', CANDIDATE);
+  const url = new URL(link);
+  assert.equal(url.pathname, '/rundiff/');
+  assert.deepEqual([...url.searchParams.keys()], ['mode', 'candidate']);
+  assert.deepEqual(parseShareParams(url.search), { baselineUrl: null, candidateUrl: CANDIDATE, mode: 'history', hadInvalid: false });
+  assert.equal(buildHistoryShareUrl(url.href, 'https://github.com/example/rundiff-demo/actions/runs/1'), null);
+  assert.equal(buildHistoryShareUrl(url.href, '<img src=x onerror=alert(1)>'), null);
+  assert.equal(parseShareParams('?mode=history&candidate=%3Cscript%3E').hadInvalid, true);
+  assert.equal(parseShareParams(`?mode=history&candidate=${encodeURIComponent(CANDIDATE)}&baseline=${encodeURIComponent(BASELINE)}`).hadInvalid, true);
 });
 
 test('normalizePublicRunUrl strips trailing slash and rejects ports', () => {

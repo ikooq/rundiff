@@ -1,4 +1,5 @@
 import { parseRunUrl } from "../github/client.js";
+import { isSyntheticDemoUrl } from '../samples/demo.js';
 
 /**
  * Pure helpers for building and parsing shareable RunDiff comparison URLs.
@@ -17,6 +18,7 @@ export function normalizePublicRunUrl(raw) {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > MAX_PARAM_LENGTH) return null;
+  if (isSyntheticDemoUrl(trimmed)) return null;
   let parsed;
   try {
     parsed = new URL(trimmed);
@@ -57,6 +59,19 @@ export function buildShareUrl(baseHref, baselineUrl, candidateUrl) {
   return url.toString();
 }
 
+/** A history link contains one public run URL and an explicit mode, never snapshots. */
+export function buildHistoryShareUrl(baseHref, candidateUrl) {
+  const candidate = normalizePublicRunUrl(candidateUrl);
+  if (!candidate) return null;
+  let url;
+  try { url = new URL(baseHref); } catch { return null; }
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('mode', 'history');
+  url.searchParams.set('candidate', candidate);
+  return url.toString();
+}
+
 /**
  * Parse `baseline` and `candidate` query parameters safely.
  * Invalid, missing, or overly long values are returned as null without throwing.
@@ -65,24 +80,28 @@ export function buildShareUrl(baseHref, baselineUrl, candidateUrl) {
  */
 export function parseShareParams(search) {
   if (typeof search !== 'string' || !search) {
-    return { baselineUrl: null, candidateUrl: null, hadInvalid: false };
+    return { baselineUrl: null, candidateUrl: null, mode: 'pair', hadInvalid: false };
   }
   let params;
   try {
     params = new URLSearchParams(search);
   } catch {
-    return { baselineUrl: null, candidateUrl: null, hadInvalid: true };
+    return { baselineUrl: null, candidateUrl: null, mode: 'pair', hadInvalid: true };
   }
 
   const rawBaseline = params.get('baseline');
   const rawCandidate = params.get('candidate');
+  const rawMode = params.get('mode');
+  const mode = rawMode === 'history' ? 'history' : 'pair';
 
   const baselineUrl = rawBaseline !== null ? normalizePublicRunUrl(rawBaseline) : null;
   const candidateUrl = rawCandidate !== null ? normalizePublicRunUrl(rawCandidate) : null;
 
   const hadInvalid =
     (rawBaseline !== null && baselineUrl === null) ||
-    (rawCandidate !== null && candidateUrl === null);
+    (rawCandidate !== null && candidateUrl === null) ||
+    (rawMode !== null && rawMode !== 'history') ||
+    (mode === 'history' && (rawBaseline !== null || !candidateUrl));
 
-  return { baselineUrl, candidateUrl, hadInvalid };
+  return { baselineUrl: mode === 'history' ? null : baselineUrl, candidateUrl, mode, hadInvalid };
 }

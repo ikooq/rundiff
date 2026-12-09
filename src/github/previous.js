@@ -85,6 +85,7 @@ export async function findHistoricalSuccessfulRuns(candidateUrl, {
     excludedReruns,
     branch,
     workflowId: candidate.workflow_id,
+    candidateRun: candidate,
   };
 }
 

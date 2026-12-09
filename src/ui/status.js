@@ -56,6 +56,7 @@ export function describeChange(change) {
 
 export function safeHttpUrl(value) {
   if (typeof value !== "string" || !value.trim()) return null;
+  if (isSyntheticDemoUrl(value)) return null;
   try {
     const url = new URL(value.trim());
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
@@ -69,3 +70,4 @@ export function absentSide(change) {
   if (change === "ambiguous") return { label: "Not paired", mark: "?", tone: "ambiguous" };
   return { label: "Not in this run", mark: "–", tone: "absent" };
 }
+import { isSyntheticDemoUrl } from '../samples/demo.js';

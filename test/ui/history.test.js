@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mountApp } from '../../src/ui/app.js';
-import { createHistoryDemo } from '../../src/samples/demo.js';
+import { createDemo, createHistoryDemo } from '../../src/samples/demo.js';
 import { analyzeHistory } from '../../src/core/history.js';
+import { compareRuns } from '../../src/core/compare.js';
 
 function element(tag) {
   const attributes = new Map();
@@ -74,8 +75,17 @@ test('history mode validates one URL, routes callbacks, shows sample, and clears
     ui.setHistoryResult(analyzeHistory(hostile.candidate, hostile.baselines, { branch: '<script>' }));
     assert.equal(find(root, (node) => node.textContent === '<img src=x onerror=alert(1)>').length, 1);
     assert.equal(find(root, (node) => node.tagName === 'IMG').length, 0);
-    assert.equal(button('Export report').disabled, true);
-    assert.equal(button('Copy Markdown summary').disabled, true);
+    assert.equal(button('Export report').disabled, false);
+    assert.equal(button('Copy Markdown summary').disabled, false);
+    assert.equal(find(root, (node) => typeof node.textContent === 'string' && node.textContent.startsWith('Candidate Passed')).length, 1);
+    assert.equal(find(root, (node) => node.tagName === 'A' && node.getAttribute('href')?.includes('rundiff-demo')).length, 0);
+    assert.equal(find(root, (node) => node.className === 'history-point').length, 5);
+    assert.equal(find(root, (node) => node.className === 'history-point is-candidate').length, 1);
+    const pair = createDemo();
+    ui.setResult(compareRuns(pair.baseline, pair.candidate));
+    assert.equal(button('Compare two runs').getAttribute('aria-pressed'), 'true');
+    assert.equal(find(root, (node) => node.textContent === 'History baseline').length, 0);
+    ui.setHistoryResult(analyzeHistory(demo.candidate, demo.baselines, { branch: demo.branch }));
     button('Compare two runs').click();
     assert.equal(find(root, (node) => node.textContent === 'History baseline').length, 0);
     button('Try five-run history').click();
@@ -84,5 +94,35 @@ test('history mode validates one URL, routes callbacks, shows sample, and clears
     ui.destroy();
   } finally {
     globalThis.document = oldDocument;
+  }
+});
+
+test('prefilled history link does not fetch and remains shareable after an implicit first attempt resolves', () => {
+  const oldDocument = globalThis.document;
+  const oldWindow = globalThis.window;
+  const url = 'https://github.com/ikooq/rundiff/actions/runs/48256689554';
+  globalThis.document = { createElement: element, createTextNode: (text) => ({ textContent: text }) };
+  globalThis.window = { location: { href: `https://ikooq.github.io/rundiff/?mode=history&candidate=${encodeURIComponent(url)}`,
+    search: `?mode=history&candidate=${encodeURIComponent(url)}` } };
+  try {
+    let requests = 0;
+    const root = element('main');
+    const ui = mountApp(root, { onCompareHistory: () => requests++ });
+    const button = (name) => find(root, (node) => node.tagName === 'BUTTON' && node.textContent === name)[0];
+    assert.equal(requests, 0);
+    assert.equal(button('Compare with history').getAttribute('aria-pressed'), 'true');
+    assert.equal(button('Analyze history').disabled, false);
+    assert.equal(button('Copy share link').disabled, false);
+    const demo = createHistoryDemo();
+    demo.candidate.repository = 'ikooq/rundiff';
+    demo.candidate.runId = 48256689554;
+    demo.candidate.url = `${url}/attempts/1`;
+    for (const baseline of demo.baselines) baseline.repository = 'ikooq/rundiff';
+    ui.setHistoryResult(analyzeHistory(demo.candidate, demo.baselines));
+    assert.equal(button('Copy share link').disabled, false);
+    ui.destroy();
+  } finally {
+    globalThis.document = oldDocument;
+    globalThis.window = oldWindow;
   }
 });

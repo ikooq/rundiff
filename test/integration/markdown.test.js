@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compareRuns } from '../../src/core/compare.js';
 import { createDemo } from '../../src/samples/demo.js';
-import { renderMarkdownSummary } from '../../src/io/markdown.js';
+import { renderHistoryMarkdownSummary, renderMarkdownSummary } from '../../src/io/markdown.js';
+import { analyzeHistory } from '../../src/core/history.js';
+import { createHistoryDemo } from '../../src/samples/demo.js';
+import { renderHistoryReport } from '../../src/io/report.js';
 
 const demoComparison = () => {
   const { baseline, candidate } = createDemo();
@@ -16,12 +19,32 @@ test('summarizes wall time, run links, outcomes and bounded job changes determin
   assert.equal(first, renderMarkdownSummary(comparison));
   assert.deepEqual(comparison, before);
   assert.match(first, /Elapsed wall time:\*\* 248\.00 s → 480\.00 s; change \+232\.00 s/);
-  assert.match(first, /https:\/\/github\.com\/example\/rundiff-demo\/actions\/runs\/101\/attempts\/1/);
+  assert.match(first, /Run #101, attempt 1 \(synthetic example\)/);
+  assert.doesNotMatch(first, /\]\(https:\/\/github\.com\/example\/rundiff-demo/);
   assert.ok(first.includes('| test \\(ubuntu, Node 22\\) | matched'));
   assert.match(first, /\| legacy checks \| removed/);
   assert.match(first, /success → success/);
   assert.match(first, /not the sum of parallel jobs/);
   assert.doesNotMatch(first, /cache failure|root cause:/);
+});
+
+test('history summaries and standalone report keep outcomes, unknown times and untrusted text safe', () => {
+  const demo = createHistoryDemo();
+  demo.candidate.conclusion = 'failure';
+  demo.candidate.jobs[0].conclusion = 'failure';
+  demo.candidate.jobs[0].name = '<img src=x onerror=alert(1)> | @team';
+  demo.baselines[0].completedAt = null;
+  const history = analyzeHistory(demo.candidate, demo.baselines, { branch: '<script>' });
+  const markdown = renderHistoryMarkdownSummary(history);
+  const html = renderHistoryReport(history);
+  assert.match(markdown, /Candidate.*failure/);
+  assert.match(markdown, /Unknown/);
+  assert.match(markdown, /&lt;img/);
+  assert.match(markdown, /@\u200bteam/);
+  assert.doesNotMatch(markdown, /\]\(https:\/\/github\.com\/example\/rundiff-demo/);
+  assert.match(html, /&lt;img/);
+  assert.doesNotMatch(html, /<script|<img|https:\/\/github\.com\/example\/rundiff-demo/);
+  assert.match(html, /default-src 'none'/);
 });
 
 test('escapes untrusted Markdown, HTML, line breaks, table pipes and mentions', () => {

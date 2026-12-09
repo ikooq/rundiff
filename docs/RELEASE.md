@@ -1,5 +1,11 @@
 # RunDiff release and launch materials
 
+## v0.7.0: history you can inspect and share
+
+History now shows the candidate outcome and six individual elapsed-time observations. Failed and cancelled candidate jobs are prioritized in the overview. Synthetic examples no longer link to nonexistent GitHub runs. A history link carries only a public candidate run URL and `mode=history`; opening it fills the form without starting network requests. History results can be copied as bounded Markdown or exported as script-free standalone HTML. The five-run loader reuses candidate metadata and loads baselines in pairs while retaining bounded, order-independent discovery. A public CI history measured 13 requests and 4.8 seconds on 2026-12-09; this is one network observation, not a latency promise.
+
+The first-screen, desktop history, mobile history, and social card images were refreshed from the local browser on 2026-12-09. The social card is checked in but GitHub's repository social-preview setting still requires upload; a committed file alone does not set the card. CI and public Pages verification for this version are recorded in [VALIDATION.md](VALIDATION.md) after deployment. No promotional posts were sent.
+
 ## v0.6.0: compare with history
 
 One public run URL can now be compared with up to five earlier completed, successful first attempts of the same workflow and branch. RunDiff shows their observed elapsed-time median and range, candidate change, sample size, and job-level coverage. A synthetic offline example demonstrates the view. Rerun baselines are excluded because they may contain only selected jobs; a rerun candidate remains visibly qualified. The anonymous API quota is a practical limit for this multi-run view.

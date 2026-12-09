@@ -116,12 +116,15 @@ test('previous-successful-run mode toggles, validates single URL, clears stale r
       jobs: [],
     });
     assert.equal(exportBtn.disabled, false);
+    assert.equal(pairBtn.getAttribute('aria-pressed'), 'true');
 
     candidateInput.value = '';
     form.dispatchEvent({ type: 'submit', submitter: submitBtn, preventDefault() {} });
-    assert.equal(formStatus.textContent, 'Enter a candidate URL.');
+    assert.equal(formStatus.textContent, 'Enter a baseline URL and a candidate URL.');
     assert.equal(exportBtn.disabled, true);
     assert.equal(calls.length, 0);
+
+    prevBtn.click();
 
     candidateInput.value = 'https://example.com/not-a-run';
     form.dispatchEvent({ type: 'submit', submitter: submitBtn, preventDefault() {} });

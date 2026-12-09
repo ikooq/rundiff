@@ -41,6 +41,20 @@ test('explicit attempt uses attempt metadata, not latest metadata', async () => 
   assert.match(calls[0], /runs\/123\/attempts\/1$/);
   assert.equal(result.attempt, 1);
 });
+test('history can reuse the already fetched candidate metadata without another API call', async () => {
+  const calls = [];
+  const snapshot = await fetchRun(`${url}/attempts/2`, {
+    runMetadata: run,
+    fetchImpl: async (target) => {
+      calls.push(target);
+      return json({ total_count: 1, jobs: [job(1)] });
+    },
+  });
+  assert.equal(snapshot.runId, 123);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /\/attempts\/2\/jobs/);
+  await assert.rejects(fetchRun(`${url}/attempts/1`, { runMetadata: run, fetchImpl: async () => json({ total_count: 0, jobs: [] }) }), /inconsistent/);
+});
 test('does not silently accept inconsistent or truncated pagination', async () => {
   for (const pages of [
     [{ total_count: 2, jobs: [job(1)] }, { total_count: 2, jobs: [] }],
@@ -58,7 +72,7 @@ test('handles empty attempts and rejects mismatched metadata', async () => {
   await assert.rejects(fetchRun(url, { fetchImpl: async () => json({ ...run, id: 456 }) }), /inconsistent/);
 });
 test('actionable HTTP and network errors', async () => {
-  for (const [status, headers, message] of [[404, {}, /public/], [429, {}, /rate limit/], [403, { 'x-ratelimit-remaining': '0' }, /rate limit/], [403, {}, /denied/], [503, {}, /503/]]) {
+  for (const [status, headers, message] of [[404, {}, /public/], [429, {}, /rate limit/], [403, { 'x-ratelimit-remaining': '0' }, /rate limit/], [403, {}, /denied/], [503, {}, /503/], [504, {}, /504/]]) {
     await assert.rejects(fetchRun(url, { fetchImpl: async () => json({}, status, headers) }), message);
   }
   await assert.rejects(fetchRun(url, { fetchImpl: async () => { throw new TypeError('network'); } }), /connection/);

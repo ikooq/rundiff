@@ -29,4 +29,5 @@ test('prototype-shaped unknown statuses stay text and unsafe hyperlinks are refu
   assert.equal(safeHttpUrl('javascript:alert(1)'), null);
   assert.equal(safeHttpUrl('data:text/html,<script>'), null);
   assert.equal(safeHttpUrl('https://github.com/ikooq/rundiff'), 'https://github.com/ikooq/rundiff');
+  assert.equal(safeHttpUrl('https://github.com/example/rundiff-demo/actions/runs/101'), null);
 });
