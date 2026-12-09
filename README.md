@@ -6,16 +6,16 @@ Browser-native JavaScript. No backend, API keys, or installation to try the demo
 
 **[Try the live demo](https://ikooq.github.io/rundiff/)** · **[See four verified public cases](docs/CASES.md)** · **[Follow the two-minute walkthrough](docs/DEMO.md)**
 
-For an immediate offline demonstration, choose **Compare with history → Try history example**. The synthetic candidate takes 8:00 against a five-run median of 4:20. No API request is needed.
+For an immediate offline demonstration, choose **Try five-run history**. The synthetic candidate takes 8:00 against a five-run median of 4:20. Six measurements are shown individually, and no API request is needed. Synthetic run IDs are labels, not GitHub links.
 
-![RunDiff's verified replay view with two runs on a shared timing ruler](docs/images/replay.png)
+![RunDiff's verified five-run history view with individual elapsed times](docs/images/history.png)
 
 ## What it does
 
 - Paste two public GitHub Actions run URLs to compare completed runs.
 - Paste one public run URL to find and compare the previous successful run of the same workflow and branch.
 - Paste one public run URL to compare it with the median and range of up to five earlier first-attempt successes of the same workflow and branch.
-- Copy a link that fills the same two run URLs for a colleague; the visitor starts the comparison explicitly.
+- Copy a link that fills two run URLs or opens one-URL history mode; the visitor starts the comparison explicitly.
 - See job and step durations, status changes, and added or removed items.
 - Replay both runs against one shared elapsed-time ruler to see which jobs and steps were active at a selected moment.
 - Try a built-in synthetic example without authentication or API calls.
@@ -27,7 +27,7 @@ Timing differences are observations, not proof of a root cause. RunDiff does not
 
 ## Run replay
 
-Open **Try example** (or **Open example investigation**) to see the new shared timeline without any API calls. Move the **Replay time** slider or choose **Jump to baseline finish**. At **4:08**, the baseline is finished while the candidate is still in **Run tests**. The candidate finishes at **8:00**. This view makes parallel work and the order of steps visible; it does not infer dependencies or diagnose a cause.
+Open **Open replay example** to see the shared timeline without any API calls. Move the **Replay time** slider or choose **Jump to baseline finish**. At **4:08**, the baseline is finished while the candidate is still in **Run tests**. The candidate finishes at **8:00**. This view makes parallel work and the order of steps visible; it does not infer dependencies or diagnose a cause.
 
 The timeline aligns each run to its own start and displays the first 12 jobs. The full job and step comparison remains below it. Missing or invalid timestamps are marked as unknown. Reruns can contain only selected jobs, so a timeline of one attempt may describe only a partial rerun.
 
@@ -66,17 +66,19 @@ For a real example, use `https://github.com/ikooq/rundiff/actions/runs/480739413
 
 ## Compare with recent history
 
-Choose **Compare with history**, paste one public completed run URL, and select **Analyze history**. RunDiff finds up to five earlier completed, successful first attempts of that workflow on the same branch. It shows the median and range of their observed elapsed times, the candidate's elapsed time, and job-level median changes with a coverage count. The number of timed baseline runs is visible; missing timestamps are excluded from the median, not treated as zero. Successful reruns are excluded because they may contain only selected jobs. A candidate rerun is labeled as potentially partial.
+Choose **Compare with history**, paste one public completed run URL, and select **Analyze history**. RunDiff finds up to five earlier completed, successful first attempts of that workflow on the same branch. It shows the candidate outcome, each earlier elapsed time on a shared dot scale, median and range, candidate change, and job-level coverage and outcomes. Unknown times stay visible without a dot and are excluded from the median. Successful reruns are excluded because they may contain only selected jobs. A candidate rerun is labeled as potentially partial.
 
-Try [this public RunDiff CI run](https://github.com/ikooq/rundiff/actions/runs/48256689554) or the offline **Try history example**. The public example had a five-run median of 18 s and a 14 s candidate when checked on 2026-12-09. The [case notes](docs/CASES.md) include the exact baseline runs. A median is context for investigating an observed change; it does not establish a cause or statistical significance.
+[See the mobile history view](docs/images/history-mobile.png).
 
-History search scans at most 300 successful listings and stops with a clear error if more exist. It can require roughly 14–16 API requests with one-page job lists; large workflows can require more. The browser's anonymous GitHub quota is shared with other users on the same IP. Use the offline example if live requests are unavailable.
+Try [the prefilled RunDiff history example](https://ikooq.github.io/rundiff/?mode=history&candidate=https%3A%2F%2Fgithub.com%2Fikooq%2Frundiff%2Factions%2Fruns%2F48256689554) or the offline **Try five-run history**. The link selects history and fills one URL; it requests no GitHub data until you choose **Analyze history**. The public example had a five-run median of 18 s and a 14 s candidate when checked on 2026-12-09. The [case notes](docs/CASES.md) include the exact baseline runs. A median is context for investigating an observed change; it does not establish a cause or statistical significance.
+
+History search scans at most 300 successful listings and stops with a clear error if more exist. It usually requires 13–15 API requests with one-page job lists; large workflows can require more. On the public example, `npm run measure:history -- https://github.com/ikooq/rundiff/actions/runs/48256689554` measured 13 requests and 4.8 seconds on 2026-12-09; network conditions vary. The browser's anonymous GitHub quota is shared with other users on the same IP. Use the offline example if live requests are unavailable.
 
 ## Share a comparison
 
 Enter two public GitHub Actions run URLs, then choose **Copy share link**. The link opens RunDiff with those URLs filled in. It does not start a GitHub API request; the visitor chooses **Compare runs** to fetch and compare them. Clipboard access requires a secure context and browser permission. If the browser blocks it, RunDiff displays the link for manual copying.
 
-Share links contain only the two normalized run URLs in `baseline` and `candidate` query parameters. They do not contain snapshots, comparison results, or credentials. The repository names and run IDs are visible in the link, browser history, and any place you paste it, so share only public runs you are comfortable disclosing. Invalid or unsupported parameters are ignored with a message. Links use the current site path, including `/rundiff/` on GitHub Pages.
+Pair links contain only two normalized run URLs in `baseline` and `candidate` query parameters. In history mode, **Copy share link** contains only `mode=history` and one normalized `candidate` URL. Neither link contains snapshots, comparison results, or credentials. The repository names and run IDs are visible in the link, browser history, and any place you paste it, so share only public runs you are comfortable disclosing. Invalid or unsupported parameters are ignored with a message. Links use the current site path, including `/rundiff/` on GitHub Pages. Clipboard failure shows the link for manual copying.
 
 Try a [pre-filled public rerun comparison](https://ikooq.github.io/rundiff/?baseline=https%3A%2F%2Fgithub.com%2Factions%2Frunner%2Factions%2Fruns%2F47853886128%2Fattempts%2F1&candidate=https%3A%2F%2Fgithub.com%2Factions%2Frunner%2Factions%2Fruns%2F47853886128%2Fattempts%2F2), then choose **Compare runs**. Rerun attempts may contain only selected jobs.
 

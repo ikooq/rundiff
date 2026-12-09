@@ -6,8 +6,9 @@
 import { describeDelta, formatDuration, formatSignedDuration, formatPercent, laneScale, summarizeChange } from "./format.js";
 import { absentSide, describeChange, describeStatus, safeHttpUrl, statusText } from "./status.js";
 import { defaultDirection, directionText, sortRows } from "./sort.js";
-import { buildShareUrl, normalizePublicRunUrl, parseShareParams } from "./share.js";
+import { buildHistoryShareUrl, buildShareUrl, normalizePublicRunUrl, parseShareParams } from "./share.js";
 import { activityAt, buildTimeline } from "../core/timeline.js";
+import { parseRunUrl as parseGithubRunUrl } from '../github/client.js';
 
 let nextMountId = 1;
 
@@ -144,6 +145,15 @@ function validateCandidateUrl(candidateValue) {
     };
   }
   return { ok: true, candidateUrl, invalid: [] };
+}
+
+function matchesRun(input, snapshot) {
+  if (!normalizePublicRunUrl(input) || !normalizePublicRunUrl(snapshot?.url)) return false;
+  try {
+    const parsed = parseGithubRunUrl(input);
+    return parsed.repository === snapshot.repository && parsed.runId === snapshot.runId &&
+      (parsed.attempt === null || parsed.attempt === snapshot.attempt);
+  } catch { return false; }
 }
 
 function selectedFile(input) {
@@ -439,7 +449,7 @@ export function mountApp(root, callbacks = {}) {
     baselineGroup.hidden = isPrevious || isHistory;
     modeHint.hidden = !(isPrevious || isHistory);
     modeHint.textContent = isHistory
-      ? "Compares this completed run with up to five first-attempt successes on the same workflow and branch. Usually 14–16 anonymous API requests for one-page jobs; large runs need more. Timing alone does not prove a cause."
+      ? "Compares this completed run with up to five first-attempt successes on the same workflow and branch. Usually 13–15 anonymous API requests for one-page jobs; large runs need more. Timing alone does not prove a cause."
       : "Finds the previous successful run of the same workflow and branch. Timing differences are observations, not proof of a root cause.";
     compareButton.textContent = isHistory ? "Analyze history" : isPrevious ? "Find & compare" : "Compare runs";
     demoButton.textContent = isHistory ? "Try history example" : "Try example";
@@ -452,14 +462,18 @@ export function mountApp(root, callbacks = {}) {
     candidateUrl.disabled = busy;
     baselineFile.disabled = busy;
     candidateFile.disabled = busy;
-    const canShare =
-      typeof window !== "undefined" &&
-      buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value) !== null;
-    shareButton.disabled = busy || isPrevious || isHistory || !canShare;
-    markdownButton.disabled = busy || !state.comparison;
-    exportButton.disabled = busy || !state.comparison;
-    exportHint.textContent = state.comparison
-      ? "Export uses the comparison currently on screen."
+    const matchesShown = isHistory
+      ? !state.history || matchesRun(candidateUrl.value, state.history.candidate)
+      : !state.comparison || (matchesRun(baselineUrl.value, state.comparison.baseline) &&
+          matchesRun(candidateUrl.value, state.comparison.candidate));
+    const canShare = matchesShown && typeof window !== "undefined" && (isHistory
+      ? buildHistoryShareUrl(window.location.href, candidateUrl.value)
+      : buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value)) !== null;
+    shareButton.disabled = busy || isPrevious || !canShare;
+    markdownButton.disabled = busy || !(state.comparison || state.history);
+    exportButton.disabled = busy || !(state.comparison || state.history);
+    exportHint.textContent = state.comparison || state.history
+      ? "Export uses the result currently on screen."
       : "Export is available after a comparison is shown.";
     root.setAttribute("aria-busy", busy ? "true" : "false");
     results.classList.toggle("is-loading", busy);
@@ -721,7 +735,7 @@ export function mountApp(root, callbacks = {}) {
     const warnings = history.warnings ?? [];
     const sampleLinks = history.sampleRuns.map((run) => {
       const url = normalizePublicRunUrl(run.url);
-      const label = `Run #${run.runId}, attempt ${run.attempt}`;
+      const label = `Run #${run.runId}, attempt ${run.attempt} · ${formatDuration(run.durationMs)}`;
       return h("li", {}, url
         ? h("a", { attrs: { href: url, target: "_blank", rel: "noopener noreferrer" }, text: label })
         : h("span", { text: label }));
@@ -730,13 +744,30 @@ export function mountApp(root, callbacks = {}) {
       h("strong", { className: "history-job-name", text: job.name }),
       h("span", { className: "history-job-values", text: job.ambiguous
         ? "Ambiguous name — no job median"
-        : `Median ${formatDuration(job.baselineMedianMs)} · Candidate ${formatDuration(job.candidateDurationMs)} · ${formatSignedDuration(job.deltaMs)} · ${job.coverage}/${history.sampleCount} baseline runs` }),
+        : `Candidate ${job.candidateConclusion ?? 'Unknown'} · Median ${formatDuration(job.baselineMedianMs)} · Candidate ${formatDuration(job.candidateDurationMs)} · ${formatSignedDuration(job.deltaMs)} · ${job.coverage}/${history.sampleCount} baseline runs` }),
     ]));
+    const known = [...history.sampleRuns.map((run) => run.durationMs), history.candidateDurationMs]
+      .filter((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
+    const max = Math.max(...known, 1);
+    const point = (label, value, candidate = false) => h("li", { className: `history-point${candidate ? ' is-candidate' : ''}` }, [
+      h("span", { className: "history-point-label", text: label }),
+      h("span", { className: "history-point-track", attrs: { "aria-hidden": "true" } },
+        value === null ? null : h("span", { className: "history-point-dot" })),
+      h("strong", { text: formatDuration(value) }),
+    ]);
+    const points = history.sampleRuns.map((run, index) => point(`Earlier ${index + 1}`, run.durationMs));
+    points.push(point('Candidate', history.candidateDurationMs, true));
+    points.forEach((node, index) => {
+      const value = index < history.sampleRuns.length ? history.sampleRuns[index].durationMs : history.candidateDurationMs;
+      const dot = node.querySelector?.('.history-point-dot');
+      if (dot) dot.style.left = `${(value / max) * 100}%`;
+    });
     results.replaceChildren(
       h("section", { className: "section history-results", attrs: { "aria-labelledby": `${uid}-history` } }, [
         h("div", { className: "history-intro" }, [
           h("h2", { id: `${uid}-history`, attrs: { tabindex: "-1" }, text: "History baseline" }),
-          h("p", { text: `Candidate versus ${history.sampleCount} timed earlier success${history.sampleCount === 1 ? "" : "es"} on ${history.branch ?? "the same branch"}. First attempts only.` }),
+          h("div", {}, [chip(describeStatus(history.candidate), `Candidate ${statusText(history.candidate)}`),
+            h("p", { text: `Candidate versus ${history.sampleCount} timed earlier success${history.sampleCount === 1 ? "" : "es"} on ${history.branch ?? "the same branch"}. First attempts only.` })]),
         ]),
         h("div", { className: "figures" }, [
           figure("Earlier median", formatDuration(history.baselineMedianMs), "neutral", "•"),
@@ -744,6 +775,11 @@ export function mountApp(root, callbacks = {}) {
           figure("Observed change", formatSignedDuration(history.deltaMs), delta.tone, delta.mark, formatPercent(history.deltaPercent)),
         ]),
         h("p", { className: "history-spread", text: `Earlier elapsed range: ${formatDuration(history.baselineMinMs)}–${formatDuration(history.baselineMaxMs)}. ${history.sampleCount}/${history.discoveredCount} discovered runs have known elapsed time.` }),
+        h("section", { className: "history-chart", attrs: { "aria-label": "Individual elapsed run times" } }, [
+          h("h3", { text: "Every measured run" }),
+          h("p", { className: "note", text: "Each row is one run; dots share the same elapsed-time scale. Unknown times have no dot." }),
+          h("ol", { className: "history-points" }, points),
+        ]),
         h("p", { className: "note", text: "The median helps show normal variation. An observed difference is not a diagnosis or proof of a regression. Parallel job times are not summed." }),
         warnings.length ? h("div", { className: "history-warnings" }, [
           h("h3", { text: "Read before sharing" }),
@@ -1017,12 +1053,12 @@ export function mountApp(root, callbacks = {}) {
   });
 
   listen(exportButton, "click", () => {
-    if (state.destroyed || state.loading || !state.comparison) return;
+    if (state.destroyed || state.loading || !(state.comparison || state.history)) return;
     onExport?.();
   });
 
   listen(markdownButton, "click", async () => {
-    if (state.destroyed || state.loading || !state.comparison) return;
+    if (state.destroyed || state.loading || !(state.comparison || state.history)) return;
     let markdown = "";
     try {
       markdown = onCopyMarkdown ? String(onCopyMarkdown() ?? "") : "";
@@ -1053,9 +1089,13 @@ export function mountApp(root, callbacks = {}) {
 
   listen(shareButton, "click", async () => {
     if (state.destroyed || state.loading || typeof window === "undefined") return;
-    const shareUrl = buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value);
+    const shareUrl = state.mode === 'history'
+      ? buildHistoryShareUrl(window.location.href, candidateUrl.value)
+      : buildShareUrl(window.location.href, baselineUrl.value, candidateUrl.value);
     if (!shareUrl) {
-      setFormStatus("Enter two valid public GitHub Actions run URLs to share.");
+      setFormStatus(state.mode === 'history'
+        ? "Enter a valid public GitHub Actions run URL to share."
+        : "Enter two valid public GitHub Actions run URLs to share.");
       return;
     }
     try {
@@ -1077,6 +1117,7 @@ export function mountApp(root, callbacks = {}) {
     const shared = parseShareParams(window.location.search);
     if (shared.baselineUrl) baselineUrl.value = shared.baselineUrl;
     if (shared.candidateUrl) candidateUrl.value = shared.candidateUrl;
+    if (shared.mode === 'history' && !shared.hadInvalid) state.mode = 'history';
     if (shared.hadInvalid) {
       setFormStatus("Ignored invalid or unsupported share link parameters.");
     }
@@ -1174,6 +1215,7 @@ export function mountApp(root, callbacks = {}) {
       if (state.destroyed) return;
       state.comparison = comparison && typeof comparison === "object" ? comparison : null;
       state.history = null;
+      if (state.comparison) state.mode = 'pair';
       state.replayTimeline = state.comparison ? buildTimeline(state.comparison) : null;
       state.replayElapsedMs = state.replayTimeline?.available
         ? state.replayTimeline.baselineFinishMs ?? state.replayTimeline.maxMs / 2

@@ -1,6 +1,6 @@
 {
   "name": "rundiff",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Compare two GitHub Actions runs in your browser",
@@ -11,6 +11,7 @@
     "check": "node scripts/check.js",
     "build": "node scripts/build.js",
     "smoke:live": "node scripts/smoke-live.js",
+    "measure:history": "node scripts/measure-history.js",
     "snapshot": "node scripts/snapshot.js"
   },
   "license": "MIT"

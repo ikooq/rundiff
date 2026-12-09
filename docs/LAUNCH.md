@@ -1,5 +1,17 @@
 # Launch drafts
 
+## v0.7 technical note draft — not posted
+
+**Title:** Five CI runs are more useful when you can see all five
+
+RunDiff now shows every earlier run beside the median when you compare one public GitHub Actions run with its recent successful history. The candidate outcome appears first, so a failed or cancelled run is not reduced to a timing delta. Each job keeps its sample coverage. This is context for an investigation, not a claim that a five-run sample proves a regression.
+
+[Open the prefilled public example](https://ikooq.github.io/rundiff/?mode=history&candidate=https%3A%2F%2Fgithub.com%2Fikooq%2Frundiff%2Factions%2Fruns%2F48256689554), then choose **Analyze history**. The URL contains only one public run link and does not fetch data until clicked. The offline example works with no API request. History can now be copied as bounded Markdown or exported as a script-free HTML file for a PR discussion. The public example made 13 anonymous GitHub API requests in one measurement; quotas and latency vary.
+
+**Short post draft:** I updated [RunDiff](https://ikooq.github.io/rundiff/) so the one-URL CI history view shows every earlier elapsed time, the candidate outcome, and job coverage. You can [open a prefilled public case](https://ikooq.github.io/rundiff/?mode=history&candidate=https%3A%2F%2Fgithub.com%2Fikooq%2Frundiff%2Factions%2Fruns%2F48256689554) or use the offline example. What context is still missing when you investigate an unusual Actions run?
+
+These are drafts for the project owner. No post has been sent.
+
 ## v0.6 technical walkthrough draft
 
 **Title:** Is this GitHub Actions run actually unusual?

@@ -45,11 +45,11 @@ export function parseRunUrl(value) {
   return { repository: `${match[1]}/${match[2]}`, runId, attempt };
 }
 
-export async function fetchRun(value, { fetchImpl = globalThis.fetch, signal } = {}) {
+export async function fetchRun(value, { fetchImpl = globalThis.fetch, signal, runMetadata = null } = {}) {
   const { repository, runId, attempt } = parseRunUrl(value);
   const get = path => getGithubJson(path, { fetchImpl, signal });
   const base = `/repos/${repository}/actions/runs/${runId}`;
-  const run = await get(attempt === null ? base : `${base}/attempts/${attempt}`);
+  const run = runMetadata ?? await get(attempt === null ? base : `${base}/attempts/${attempt}`);
   const selectedAttempt = attempt ?? run.run_attempt;
   if (run.id !== runId || !Number.isSafeInteger(selectedAttempt) || selectedAttempt < 1 || run.run_attempt !== selectedAttempt) {
     throw new Error('GitHub returned inconsistent run or attempt metadata.');

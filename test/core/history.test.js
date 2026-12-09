@@ -73,3 +73,17 @@ test('duplicate candidate job names remain ambiguous', () => {
   assert.equal(duplicate.baselineMedianMs, null);
   assert.equal(duplicate.deltaMs, null);
 });
+
+test('history retains candidate failure or cancellation and each measured sample', () => {
+  const { candidate, baselines } = fixture([0, 10, 20]);
+  baselines[0].jobs[0].completedAt = at(0);
+  baselines[1].completedAt = null;
+  for (const conclusion of ['success', 'failure', 'cancelled']) {
+    candidate.conclusion = conclusion;
+    candidate.jobs[0].conclusion = conclusion;
+    const history = analyzeHistory(candidate, baselines);
+    assert.equal(history.candidate.conclusion, conclusion);
+    assert.deepEqual(history.sampleRuns.map((run) => run.durationMs), [0, null, 20000]);
+    assert.equal(history.jobs.find((job) => job.name === 'test (ubuntu, Node 22)').candidateConclusion, conclusion);
+  }
+});

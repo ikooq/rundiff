@@ -38,17 +38,21 @@ export function analyzeHistory(candidate, baselines, { branch = null, excludedRe
   const counts = new Map();
   for (const job of candidate.jobs) counts.set(job.name, (counts.get(job.name) ?? 0) + 1);
   const jobs = [...counts].map(([name, count]) => {
-    if (count !== 1) return { name, ambiguous: true, coverage: 0, candidateDurationMs: null,
+    if (count !== 1) return { name, ambiguous: true, coverage: 0, candidateDurationMs: null, candidateConclusion: null,
       baselineMedianMs: null, deltaMs: null };
     const matched = usable.flatMap((comparison) => comparison.jobs.filter((row) =>
       row.name === name && row.change === 'matched' && row.baselineDurationMs !== null));
     const jobValues = matched.map((row) => row.baselineDurationMs);
     const jobMedian = median(jobValues);
     const candidateJobMs = comparisons[0].jobs.find((row) => row.name === name && row.candidate)?.candidateDurationMs ?? null;
+    const candidateJob = candidate.jobs.find((row) => row.name === name);
     return { name, ambiguous: false, coverage: jobValues.length, candidateDurationMs: candidateJobMs,
+      candidateConclusion: candidateJob.conclusion ?? candidateJob.status ?? null,
       baselineMedianMs: jobMedian,
       deltaMs: jobMedian === null || candidateJobMs === null ? null : candidateJobMs - jobMedian };
   }).sort((a, b) => {
+    const notable = (job) => ['failure', 'cancelled', 'timed_out', 'startup_failure'].includes(job.candidateConclusion) ? 1 : 0;
+    if (notable(a) !== notable(b)) return notable(b) - notable(a);
     const aMagnitude = a.deltaMs === null ? -1 : Math.abs(a.deltaMs);
     const bMagnitude = b.deltaMs === null ? -1 : Math.abs(b.deltaMs);
     return bMagnitude - aMagnitude || a.name.localeCompare(b.name, 'en');
@@ -62,7 +66,8 @@ export function analyzeHistory(candidate, baselines, { branch = null, excludedRe
   return {
     candidate,
     branch,
-    sampleRuns: baselines.map((run) => ({ runId: run.runId, attempt: run.attempt, url: run.url })),
+    sampleRuns: baselines.map((run, index) => ({ runId: run.runId, attempt: run.attempt, url: run.url,
+      durationMs: comparisons[index].summary.baselineDurationMs })),
     sampleCount: usable.length,
     discoveredCount: baselines.length,
     baselineMedianMs,

@@ -1,7 +1,7 @@
-# Recreate the repository card from the checked-in Run replay screenshot.
+# Recreate the repository card from the checked-in five-run history screenshot.
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $root 'docs/images/replay.png'
+$source = Join-Path $root 'docs/images/history.png'
 $destination = Join-Path $root 'docs/images/social-preview.png'
 $canvas = New-Object System.Drawing.Bitmap(1280, 640)
 $graphics = [System.Drawing.Graphics]::FromImage($canvas)
@@ -30,9 +30,9 @@ $graphics.FillRectangle((New-Object System.Drawing.SolidBrush($mint)), 72, 486, 
 $graphics.DrawString('Median  |  spread  |  job coverage', $small, (New-Object System.Drawing.SolidBrush($white)), 72, 510)
 $graphics.DrawString('No backend. No tokens.', $small, (New-Object System.Drawing.SolidBrush($muted)), 72, 563)
 $image = [System.Drawing.Image]::FromFile($source)
-$graphics.DrawImage($image, (New-Object System.Drawing.Rectangle(690, 94, 515, 368)), (New-Object System.Drawing.Rectangle(0, 0, $image.Width, $image.Height)), [System.Drawing.GraphicsUnit]::Pixel)
+$graphics.DrawImage($image, (New-Object System.Drawing.Rectangle(690, 94, 515, 368)), (New-Object System.Drawing.Rectangle(0, 0, $image.Width, 700)), [System.Drawing.GraphicsUnit]::Pixel)
 $graphics.FillRectangle((New-Object System.Drawing.SolidBrush($panel)), 690, 462, 515, 64)
-$graphics.DrawString('Replay two runs on one clock', $body, (New-Object System.Drawing.SolidBrush($white)), 704, 472)
+$graphics.DrawString('See each earlier run', $body, (New-Object System.Drawing.SolidBrush($white)), 704, 472)
 $canvas.Save($destination, [System.Drawing.Imaging.ImageFormat]::Png)
 $image.Dispose()
 $graphics.Dispose()
