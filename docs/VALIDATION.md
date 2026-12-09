@@ -1,5 +1,15 @@
 # RunDiff validation record
 
+## v0.7.0 public Pages follow-up — 2026-12-09
+
+- [Checks](https://github.com/ikooq/rundiff/actions/runs/48352482179) and [Pages deployment](https://github.com/ikooq/rundiff/actions/runs/48352284364) passed for tagged commit `1f5344066597ae08161ba3a475f625e2189daf08`. The following checks used the published [demo](https://ikooq.github.io/rundiff/) in Chrome, after deployment.
+- **Try five-run history** displayed the offline synthetic example with five baseline observations (4:08, 4:16, 4:20, 4:28, 4:40), 4:20 median, 8:00 candidate, and +3:40 observed change. Synthetic run identifiers were plain text, not links.
+- A history share URL with `mode=history` and one public candidate URL opened with the mode and field filled, while the result remained “No comparison yet.” Clicking **Analyze history** fetched the public run and displayed five timed baselines, 18 s median, 14 s candidate, −4 s (−22.2%), Passed outcome, and 5/5 job coverage. **Copy Markdown summary** reported success, and **Export report** downloaded a standalone HTML file.
+- A pair share URL opened with both public run URLs filled and no automatic comparison. Clicking **Compare runs** displayed the real 9 s → 8 s result (−1 s, −11.1%). **Show 9 steps** expanded the job, and Escape collapsed it.
+- Chrome's responsive mode at 390 px reported `innerWidth: 390`, `document.documentElement.scrollWidth: 390`, and `document.body.scrollWidth: 390`. No horizontal document overflow was measured. The Console panel reported zero messages during this check.
+- Public JSON import was attempted, but the native file chooser could not be controlled reliably through the available browser automation. The same two committed examples passed the local v0.7.0 browser import check above and the import tests; this public import path remains a verification gap. Clipboard-denial fallback and forced-colors mode were not rechecked on the published URL.
+- GitHub's repository social preview was uploaded in Settings and the public repository metadata was checked for its image. No community posts were sent.
+
 ## v0.7.0 history inspection and handoff — 2026-12-09
 
 - Local Node 22 checks after implementation: `npm run check` checked 37 JavaScript files, `npm test` passed 68 tests, and `npm run build` produced `dist/`. Tests include the six individual history times, candidate success/failure/cancellation, synthetic-link suppression, one-URL history links with no automatic callback, malicious Markdown/HTML strings, and reuse of candidate metadata.
