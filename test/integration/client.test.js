@@ -79,6 +79,18 @@ test('actionable HTTP and network errors', async () => {
   await assert.rejects(fetchRun(url, { fetchImpl: async () => new Response('{') }), /invalid JSON/);
   await assert.rejects(fetchRun(url, { fetchImpl: async () => json({ message: 'You have exceeded a secondary rate limit.' }, 403, { 'x-ratelimit-remaining': '42' }) }), /rate limit reached/);
 });
+test('rate limit errors include valid GitHub backoff guidance without trusting malformed headers', async () => {
+  const reset = Math.floor(Date.now() / 1000) + 3600;
+  await assert.rejects(fetchRun(url, { fetchImpl: async () => json({}, 403, {
+    'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset),
+  }) }), /primary limit resets at .* UTC/);
+  await assert.rejects(fetchRun(url, { fetchImpl: async () => json({}, 429, {
+    'retry-after': '90',
+  }) }), /wait at least 90 seconds/);
+  await assert.rejects(fetchRun(url, { fetchImpl: async () => json({}, 429, {
+    'retry-after': '90<script>alert(1)<\/script>', 'x-ratelimit-reset': 'not-a-date',
+  }) }), error => !error.message.includes('<script>') && !error.message.includes('not-a-date'));
+});
 test('wall time uses last completed job and remains unknown for missing timestamps', () => {
   assert.equal(normalizeRun(run, [job(1), job(2)], 'owner/repo').completedAt, '2026-01-01T00:01:00.000Z');
   assert.equal(normalizeRun(run, [{ ...job(1), completed_at: null }], 'owner/repo').completedAt, null);

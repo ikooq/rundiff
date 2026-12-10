@@ -1,5 +1,26 @@
 import { normalizeRun } from './snapshot.js';
 
+function rateLimitGuidance(headers) {
+  const guidance = [];
+  const retryAfter = headers.get('retry-after');
+  if (retryAfter && /^\d+$/.test(retryAfter)) {
+    const seconds = Number(retryAfter);
+    if (Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 604800) {
+      guidance.push(`GitHub asks you to wait at least ${seconds} seconds.`);
+    }
+  }
+  if (headers.get('x-ratelimit-remaining') === '0') {
+    const reset = headers.get('x-ratelimit-reset');
+    if (reset && /^\d+$/.test(reset)) {
+      const seconds = Number(reset);
+      if (Number.isSafeInteger(seconds) && seconds > Date.now() / 1000 && seconds < 253402300800) {
+        guidance.push(`GitHub reports that its primary limit resets at ${new Date(seconds * 1000).toISOString().replace('.000Z', ' UTC')}.`);
+      }
+    }
+  }
+  return guidance.join(' ');
+}
+
 export async function getGithubJson(path, { fetchImpl = globalThis.fetch, signal } = {}) {
   let response;
   try {
@@ -19,7 +40,7 @@ export async function getGithubJson(path, { fetchImpl = globalThis.fetch, signal
       try { secondaryLimit = /secondary rate limit|abuse detection/i.test((await response.json())?.message ?? ''); } catch { /* Status and headers still provide a useful fallback. */ }
       const limited = secondaryLimit || response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after');
       throw new Error(limited
-        ? 'GitHub API rate limit reached. Try again later or use local JSON snapshots. Anonymous access is usually limited to 60 requests per hour per IP.'
+        ? `GitHub API rate limit reached. ${rateLimitGuidance(response.headers)} Try again later or use the built-in demo or local JSON snapshots. Anonymous access is usually limited to 60 requests per hour per IP.`.replace(/\s+/g, ' ')
         : 'GitHub denied access. Check that the repository and its Actions runs are public.');
     }
     throw new Error(`GitHub returned HTTP ${response.status}. Try again later.`);

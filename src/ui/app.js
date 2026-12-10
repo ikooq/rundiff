@@ -248,6 +248,7 @@ export function mountApp(root, callbacks = {}) {
   root.classList.add("shell");
   root.replaceChildren();
 
+  const urlDescription = `${uid}-mode-hint ${uid}-form-status`;
   const baselineUrl = h("input", {
     id: `${uid}-baseline-url`,
     type: "url",
@@ -258,7 +259,7 @@ export function mountApp(root, callbacks = {}) {
       spellcheck: "false",
       placeholder: "https://github.com/owner/repo/actions/runs/123",
       required: true,
-      "aria-describedby": `${uid}-form-status`,
+      "aria-describedby": urlDescription,
     },
   });
   const candidateUrl = h("input", {
@@ -271,7 +272,7 @@ export function mountApp(root, callbacks = {}) {
       spellcheck: "false",
       placeholder: "https://github.com/owner/repo/actions/runs/456",
       required: true,
-      "aria-describedby": `${uid}-form-status`,
+      "aria-describedby": urlDescription,
     },
   });
   const baselineFile = h("input", {
@@ -346,11 +347,8 @@ export function mountApp(root, callbacks = {}) {
     text: "Compare with history",
     attrs: { "aria-pressed": "false" },
   });
-  const modeHint = h("p", {
-    className: "hint",
-    text: "Finds the previous successful run of the same workflow and branch. Timing differences are observations, not proof of a root cause.",
-  });
-  modeHint.hidden = true;
+  const urlHelp = "In a public GitHub repository, open Actions, select a workflow run, and copy its URL.";
+  const modeHint = h("p", { id: `${uid}-mode-hint`, className: "hint" });
   const baselineGroup = h("div", { className: "run-input" }, [
     h("label", { attrs: { for: baselineUrl.id }, text: "Baseline URL" }),
     baselineUrl,
@@ -447,10 +445,12 @@ export function mountApp(root, callbacks = {}) {
     previousModeButton.setAttribute("aria-pressed", isPrevious ? "true" : "false");
     historyModeButton.setAttribute("aria-pressed", isHistory ? "true" : "false");
     baselineGroup.hidden = isPrevious || isHistory;
-    modeHint.hidden = !(isPrevious || isHistory);
-    modeHint.textContent = isHistory
-      ? "Compares this completed run with up to five first-attempt successes on the same workflow and branch. Usually 13–15 anonymous API requests for one-page jobs; large runs need more. Timing alone does not prove a cause."
-      : "Finds the previous successful run of the same workflow and branch. Timing differences are observations, not proof of a root cause.";
+    const modeInstructions = isHistory
+      ? "Paste one completed run URL to compare with up to five earlier first-attempt successes in the same workflow and branch. Large runs can use more GitHub API requests."
+      : isPrevious
+        ? "Paste one run URL to compare with the previous successful run of the same workflow and branch."
+        : "Paste two run URLs. Use the baseline as your reference and the candidate as the run you want to check.";
+    modeHint.textContent = `${urlHelp} ${modeInstructions}`;
     compareButton.textContent = isHistory ? "Analyze history" : isPrevious ? "Find & compare" : "Compare runs";
     demoButton.textContent = isHistory ? "Try history example" : "Try example";
     compareButton.disabled = busy;

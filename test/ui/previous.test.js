@@ -97,12 +97,21 @@ test('previous-successful-run mode toggles, validates single URL, clears stale r
     const [baselineInput, candidateInput] = inputs;
     const form = findAll(root, (n) => n.tagName === 'FORM')[0];
     const formStatus = findAll(root, (n) => n.getAttribute('role') === 'alert')[0];
+    const modeHint = findAll(root, (n) => n.id?.endsWith('-mode-hint'))[0];
 
     assert.equal(pairBtn.getAttribute('aria-pressed'), 'true');
     assert.equal(prevBtn.getAttribute('aria-pressed'), 'false');
+    assert.match(modeHint.textContent, /open Actions, select a workflow run, and copy its URL/);
+    assert.match(modeHint.textContent, /Paste two run URLs/);
+    assert.ok(baselineInput.getAttribute('aria-describedby').includes(modeHint.id));
+    assert.ok(candidateInput.getAttribute('aria-describedby').includes(modeHint.id));
+    buttons.find((b) => b.textContent === 'Compare with history').click();
+    assert.match(modeHint.textContent, /Paste one completed run URL/);
+    pairBtn.click();
 
     // Switch to previous-successful-run mode
     prevBtn.click();
+    assert.match(modeHint.textContent, /Paste one run URL to compare with the previous successful run/);
     assert.equal(pairBtn.getAttribute('aria-pressed'), 'false');
     assert.equal(prevBtn.getAttribute('aria-pressed'), 'true');
     assert.equal(submitBtn.textContent, 'Find & compare');
