@@ -4,7 +4,7 @@ Find out whether a GitHub Actions run was unusual. Paste one public run link to 
 
 Browser-native JavaScript. No backend, API keys, or installation to try the demo.
 
-**[Try the live demo](https://ikooq.github.io/rundiff/)** · **[See four verified public cases](docs/CASES.md)** · **[Follow the two-minute walkthrough](docs/DEMO.md)**
+**[Try the live demo](https://ikooq.github.io/rundiff/)** · **[See four verified public cases](docs/CASES.md)** · **[Follow the two-minute walkthrough](docs/DEMO.md)** · **[Report a bug](https://github.com/ikooq/rundiff/issues/new/choose)**
 
 For an immediate offline demonstration, choose **Try five-run history**. The synthetic candidate takes 8:00 against a five-run median of 4:20. Six measurements are shown individually, and no API request is needed. Synthetic run IDs are labels, not GitHub links.
 
